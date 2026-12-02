@@ -1,2 +1,618 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08783f"><title>Ruang Admin ยท RAPI Bireuen</title><link rel="icon" href="assets/logo-rapi-bireuen.jpg"><link rel="stylesheet" href="style.css"><style>.admin-page{background:#f4f8f5;min-height:100vh;padding:35px 0 60px}.admin-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:25px}.admin-head h1{font-size:28px;color:var(--deep);margin:0}.admin-head p{color:var(--muted);font-size:12px;margin:5px 0}.back{font-size:12px;color:var(--green);font-weight:800}.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:24px;box-shadow:0 8px 25px #052e2010;margin-bottom:18px}.panel h2{font-size:18px;margin:0 0 17px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:10px;color:#526158;letter-spacing:.05em}.field input,.field select,.field textarea{width:100%;border:1px solid #dce6df;border-radius:8px;padding:11px;font:inherit;font-size:13px;background:#fff}.field textarea{min-height:95px;resize:vertical}.preview{max-width:220px;max-height:150px;object-fit:cover;border-radius:8px;display:none}.submit{border:0;background:var(--green);color:#fff;padding:12px 18px;border-radius:9px;font-weight:800;font-size:12px;cursor:pointer}.subtle{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}.admin-list{display:grid;gap:10px}.admin-row{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px}.admin-row img{width:70px;height:58px;object-fit:cover;border-radius:7px}.admin-row div{flex:1;min-width:0}.admin-row b{display:block;font-size:13px}.admin-row small{color:var(--muted);font-size:10px}.danger{color:#a52e2e;border-color:#f0d6d6}.notice{background:#fff8e6;border:1px solid #f0dfb0;padding:13px 15px;border-radius:9px;color:#70591e;font-size:11px;line-height:1.6;margin-bottom:18px}.tools{display:flex;gap:9px;flex-wrap:wrap}.status{font-size:11px;color:var(--green);margin-left:10px}@media(max-width:600px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:18px}.admin-head{align-items:flex-start;flex-direction:column}.admin-row{align-items:flex-start}.admin-row img{width:58px;height:52px}}
-</style></head><body><div class="topbar"><div class="container"><span>RAPI KABUPATEN BIREUEN ยท BIDDOKIN</span><span>RUANG PENGELOLAAN DOKUMENTASI</span></div></div><header><div class="container nav"><a class="brand" href="index.html"><img src="assets/logo-rapi-bireuen.jpg" alt=""><span><b>RAPI BIREUEN</b><small>RUANG ADMIN</small></span></a><a class="back" href="index.html">โ Lihat Website</a></div></header><main class="admin-page"><div class="container"><div class="admin-head"><div><h1>Kelola Dokumentasi</h1><p>Tambah, perbarui, dan hapus publikasi kegiatan.</p></div></div><div class="notice"><b>Catatan versi prototipe:</b> data tersimpan di penyimpanan browser/perangkat ini (localStorage), belum tersinkron ke semua pengunjung. Jangan gunakan untuk data sensitif. Tahap berikutnya adalah menghubungkan dashboard ini ke backend Cloudflare agar publikasi online dan bisa dikelola bersama.</div><section class="panel"><h2 id="formTitle">Terbitkan Dokumentasi Baru</h2><form id="postForm"><input type="hidden" id="editId"><div class="form-grid"><div class="field full"><label for="title">JUDUL KEGIATAN *</label><input id="title" required maxlength="110" placeholder="Contoh: RAPI Bireuen melaksanakan dukungan komunikasi..."></div><div class="field"><label for="category">KATEGORI *</label><select id="category" required><option>Organisasi</option><option>Sosial & Kemanusiaan</option><option>Komunikasi Radio</option><option>Pelatihan</option></select></div><div class="field"><label for="date">TANGGAL KEGIATAN *</label><input id="date" type="date" required></div><div class="field"><label for="location">LOKASI</label><input id="location" maxlength="100" placeholder="Contoh: Kecamatan Peusangan"></div><div class="field"><label for="image">FOTO KEGIATAN *</label><input id="image" type="file" accept="image/*"><img id="preview" class="preview" alt="Pratinjau foto"></div><div class="field full"><label for="description">KETERANGAN KEGIATAN *</label><textarea id="description" required maxlength="900" placeholder="Tuliskan ringkasan kegiatan, pihak yang terlibat, dan tujuan kegiatan."></textarea></div><div class="field full"><label for="people">ORANG / ANGGOTA DALAM FOTO (OPSIONAL)</label><textarea id="people" maxlength="700" placeholder="Tuliskan nama anggota atau pihak yang terlihat, beserta perannya jika diketahui."></textarea></div><div class="field full"><label for="activity">RINCIAN KEGIATAN (OPSIONAL)</label><textarea id="activity" maxlength="1200" placeholder="Jelaskan apa yang sedang berlangsung, tujuan, hasil, atau informasi tambahan."></textarea></div><div class="field full"><div><button class="submit" type="submit" id="saveBtn">Terbitkan Dokumentasi</button><button class="subtle" type="button" id="cancelEdit" hidden>Batal Edit</button><span class="status" id="status"></span></div></div></div></form></section><section class="panel"><h2>Dokumentasi Terbit</h2><div class="admin-list" id="adminList"></div></section><section class="panel"><h2>Cadangan Data</h2><p style="font-size:12px;color:var(--muted)">Ekspor data untuk menyimpan cadangan atau impor kembali file JSON dari cadangan sebelumnya.</p><div class="tools"><button class="subtle" id="export">Ekspor JSON</button><label class="subtle" for="importFile" style="cursor:pointer">Impor JSON</label><input id="importFile" type="file" accept="application/json" hidden><button class="subtle danger" id="clearAll">Hapus Semua Data</button></div></section></div></main><script src="admin.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08783f">
+
+<title>Ruang Admin - RAPI Bireuen</title>
+
+<link rel="icon" href="assets/logo-rapi-bireuen.jpg">
+<link rel="stylesheet" href="style.css">
+
+<style>
+.admin-page{
+    background:#f4f8f5;
+    min-height:100vh;
+    padding:35px 0 60px;
+}
+
+.admin-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.admin-head h1{
+    font-size:28px;
+    color:var(--deep);
+    margin:0;
+}
+
+.admin-head p{
+    color:var(--muted);
+    font-size:12px;
+    margin:5px 0;
+}
+
+.back{
+    font-size:12px;
+    color:var(--green);
+    font-weight:800;
+}
+
+.panel{
+    background:white;
+    border:1px solid var(--line);
+    border-radius:15px;
+    padding:24px;
+    box-shadow:0 8px 25px #052e2010;
+    margin-bottom:18px;
+}
+
+.panel h2{
+    font-size:18px;
+    margin:0 0 17px;
+}
+
+.panel-desc{
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+    margin-top:-8px;
+    margin-bottom:18px;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+}
+
+.field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+}
+
+.field.full{
+    grid-column:1/-1;
+}
+
+.field label{
+    font-size:10px;
+    color:#526158;
+    letter-spacing:.05em;
+    font-weight:800;
+}
+
+.field input,
+.field select,
+.field textarea{
+    width:100%;
+    border:1px solid #dce6df;
+    border-radius:8px;
+    padding:11px;
+    font:inherit;
+    font-size:13px;
+    background:#fff;
+}
+
+.field textarea{
+    min-height:110px;
+    resize:vertical;
+    line-height:1.6;
+}
+
+.upload-box{
+    border:2px dashed #b9d6c3;
+    background:#f8fcf9;
+    padding:22px;
+    border-radius:12px;
+    text-align:center;
+}
+
+.upload-box strong{
+    display:block;
+    font-size:14px;
+    color:var(--deep);
+    margin-bottom:7px;
+}
+
+.upload-box p{
+    font-size:11px;
+    color:var(--muted);
+    margin:0 0 14px;
+    line-height:1.5;
+}
+
+.upload-button{
+    display:inline-block;
+    background:var(--green);
+    color:white;
+    padding:11px 17px;
+    border-radius:8px;
+    font-size:12px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.photo-count{
+    font-size:11px;
+    color:var(--green);
+    font-weight:800;
+    margin:15px 0;
+}
+
+.gallery-preview{
+    display:grid;
+    gap:12px;
+}
+
+.photo-item{
+    display:grid;
+    grid-template-columns:125px 1fr;
+    gap:14px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    padding:12px;
+    background:#fff;
+}
+
+.photo-item img{
+    width:125px;
+    height:115px;
+    object-fit:cover;
+    border-radius:8px;
+    background:#edf2ee;
+}
+
+.photo-controls{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-width:0;
+}
+
+.photo-controls input[type="text"]{
+    width:100%;
+    border:1px solid #dce6df;
+    border-radius:7px;
+    padding:10px;
+    font-size:12px;
+}
+
+.photo-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+}
+
+.photo-actions button{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:7px;
+    padding:7px 9px;
+    font-size:10px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.photo-actions .cover-active{
+    background:#e7f5eb;
+    color:#08783f;
+    border-color:#9bc9aa;
+}
+
+.photo-actions .remove-photo{
+    color:#a52e2e;
+    border-color:#f0d6d6;
+}
+
+.cover-label{
+    font-size:10px;
+    color:#08783f;
+    font-weight:800;
+}
+
+.submit{
+    border:0;
+    background:var(--green);
+    color:#fff;
+    padding:12px 18px;
+    border-radius:9px;
+    font-weight:800;
+    font-size:12px;
+    cursor:pointer;
+}
+
+.subtle{
+    border:1px solid var(--line);
+    background:#fff;
+    padding:9px 12px;
+    border-radius:8px;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.admin-list{
+    display:grid;
+    gap:10px;
+}
+
+.admin-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px;
+    border:1px solid var(--line);
+    border-radius:10px;
+}
+
+.admin-row img{
+    width:70px;
+    height:58px;
+    object-fit:cover;
+    border-radius:7px;
+}
+
+.admin-row div{
+    flex:1;
+    min-width:0;
+}
+
+.admin-row b{
+    display:block;
+    font-size:13px;
+}
+
+.admin-row small{
+    color:var(--muted);
+    font-size:10px;
+}
+
+.danger{
+    color:#a52e2e;
+    border-color:#f0d6d6;
+}
+
+.notice{
+    background:#fff8e6;
+    border:1px solid #f0dfb0;
+    padding:13px 15px;
+    border-radius:9px;
+    color:#70591e;
+    font-size:11px;
+    line-height:1.6;
+    margin-bottom:18px;
+}
+
+.tools{
+    display:flex;
+    gap:9px;
+    flex-wrap:wrap;
+}
+
+.status{
+    font-size:11px;
+    color:var(--green);
+    margin-left:10px;
+}
+
+@media(max-width:600px){
+
+    .form-grid{
+        grid-template-columns:1fr;
+    }
+
+    .field.full{
+        grid-column:auto;
+    }
+
+    .panel{
+        padding:18px;
+    }
+
+    .admin-head{
+        align-items:flex-start;
+        flex-direction:column;
+    }
+
+    .admin-row{
+        align-items:flex-start;
+    }
+
+    .admin-row img{
+        width:58px;
+        height:52px;
+    }
+
+    .photo-item{
+        grid-template-columns:90px 1fr;
+        gap:10px;
+        padding:9px;
+    }
+
+    .photo-item img{
+        width:90px;
+        height:95px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <div class="container">
+        <span>RAPI KABUPATEN BIREUEN · BIDDOKIN</span>
+        <span>RUANG PENGELOLAAN DOKUMENTASI</span>
+    </div>
+</div>
+
+<header>
+    <div class="container nav">
+
+        <a class="brand" href="index.html">
+            <img src="assets/logo-rapi-bireuen.jpg" alt="">
+            <span>
+                <b>RAPI BIREUEN</b>
+                <small>RUANG ADMIN</small>
+            </span>
+        </a>
+
+        <a class="back" href="index.html">
+            ← Lihat Website
+        </a>
+
+    </div>
+</header>
+
+<main class="admin-page">
+
+<div class="container">
+
+    <div class="admin-head">
+        <div>
+            <h1>Kelola Dokumentasi</h1>
+            <p>Kelola berita, kegiatan, dan seluruh foto dokumentasi RAPI Bireuen.</p>
+        </div>
+    </div>
+
+    <div class="notice">
+        <b>Informasi penyimpanan:</b>
+        Versi saat ini masih menggunakan penyimpanan browser.
+        Selanjutnya sistem akan dihubungkan dengan Cloudflare agar
+        berita dan foto dapat diakses oleh seluruh pengunjung.
+    </div>
+
+    <!-- FORM PUBLIKASI -->
+
+    <section class="panel">
+
+        <h2 id="formTitle">Terbitkan Dokumentasi Baru</h2>
+
+        <p class="panel-desc">
+            Lengkapi informasi kegiatan, tulis berita, kemudian tambahkan
+            seluruh foto dokumentasi beserta keterangannya.
+        </p>
+
+        <form id="postForm">
+
+            <input type="hidden" id="editId">
+
+            <div class="form-grid">
+
+                <div class="field full">
+                    <label for="title">JUDUL BERITA / KEGIATAN *</label>
+
+                    <input
+                        id="title"
+                        required
+                        maxlength="150"
+                        placeholder="Tuliskan judul dokumentasi kegiatan..."
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="category">KATEGORI *</label>
+
+                    <select id="category" required>
+                        <option>Organisasi</option>
+                        <option>Sosial & Kemanusiaan</option>
+                        <option>Komunikasi Radio</option>
+                        <option>Pelatihan</option>
+                        <option>Kegiatan Masyarakat</option>
+                        <option>Penanggulangan Bencana</option>
+                        <option>Lainnya</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="date">TANGGAL KEGIATAN *</label>
+
+                    <input
+                        id="date"
+                        type="date"
+                        required
+                    >
+                </div>
+
+                <div class="field full">
+                    <label for="location">LOKASI KEGIATAN</label>
+
+                    <input
+                        id="location"
+                        maxlength="150"
+                        placeholder="Contoh: Kecamatan Peusangan, Kabupaten Bireuen"
+                    >
+                </div>
+
+                <div class="field full">
+                    <label for="description">BERITA / NARASI KEGIATAN *</label>
+
+                    <textarea
+                        id="description"
+                        required
+                        maxlength="5000"
+                        placeholder="Tuliskan berita kegiatan secara lengkap. Jelaskan waktu, tempat, tujuan, proses, pihak yang terlibat, dan hasil kegiatan."
+                    ></textarea>
+                </div>
+
+                <div class="field full">
+                    <label for="people">PIHAK / ANGGOTA YANG TERLIBAT</label>
+
+                    <textarea
+                        id="people"
+                        maxlength="1500"
+                        placeholder="Tuliskan nama anggota, pengurus, instansi, atau pihak yang terlibat jika diketahui."
+                    ></textarea>
+                </div>
+
+                <div class="field full">
+                    <label for="activity">INFORMASI TAMBAHAN</label>
+
+                    <textarea
+                        id="activity"
+                        maxlength="2000"
+                        placeholder="Informasi tambahan mengenai rangkaian kegiatan, hasil, atau keterangan lainnya."
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <hr style="border:0;border-top:1px solid var(--line);margin:25px 0">
+
+            <!-- GALERI FOTO -->
+
+            <h2>Foto Dokumentasi</h2>
+
+            <p class="panel-desc">
+                Tambahkan beberapa foto sekaligus. Setiap foto dapat diberi
+                keterangan tersendiri dan salah satunya dapat dipilih sebagai
+                foto sampul berita.
+            </p>
+
+            <div class="upload-box">
+
+                <strong>Tambahkan Foto Kegiatan</strong>
+
+                <p>
+                    Pilih beberapa foto sekaligus dari galeri HP.
+                    Format gambar JPG, PNG, atau WebP.
+                </p>
+
+                <label class="upload-button" for="galleryFiles">
+                    + Pilih Foto Dokumentasi
+                </label>
+
+                <input
+                    type="file"
+                    id="galleryFiles"
+                    accept="image/*"
+                    multiple
+                    hidden
+                >
+
+            </div>
+
+            <div class="photo-count" id="photoCount">
+                Belum ada foto dipilih.
+            </div>
+
+            <div class="gallery-preview" id="galleryPreview"></div>
+
+            <hr style="border:0;border-top:1px solid var(--line);margin:25px 0">
+
+            <div class="field full">
+
+                <div>
+
+                    <button
+                        class="submit"
+                        type="submit"
+                        id="saveBtn"
+                    >
+                        Terbitkan Dokumentasi
+                    </button>
+
+                    <button
+                        class="subtle"
+                        type="button"
+                        id="cancelEdit"
+                        hidden
+                    >
+                        Batal Edit
+                    </button>
+
+                    <span class="status" id="status"></span>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <!-- DAFTAR PUBLIKASI -->
+
+    <section class="panel">
+
+        <h2>Dokumentasi Terbit</h2>
+
+        <div class="admin-list" id="adminList"></div>
+
+    </section>
+
+    <!-- CADANGAN DATA -->
+
+    <section class="panel">
+
+        <h2>Cadangan Data</h2>
+
+        <p class="panel-desc">
+            Ekspor data untuk menyimpan cadangan atau impor kembali
+            file JSON dari cadangan sebelumnya.
+        </p>
+
+        <div class="tools">
+
+            <button class="subtle" id="export">
+                Ekspor JSON
+            </button>
+
+            <label
+                class="subtle"
+                for="importFile"
+                style="cursor:pointer"
+            >
+                Impor JSON
+            </label>
+
+            <input
+                id="importFile"
+                type="file"
+                accept="application/json"
+                hidden
+            >
+
+            <button class="subtle danger" id="clearAll">
+                Hapus Semua Data
+            </button>
+
+        </div>
+
+    </section>
+
+</div>
+
+</main>
+
+<script src="admin.js"></script>
+
+</body>
+</html>
