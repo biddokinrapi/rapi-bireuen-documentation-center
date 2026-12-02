@@ -51,3 +51,35 @@
 .empty-archive{padding:35px;text-align:center;color:var(--muted);background:#fff;border-radius:12px}
 @media(max-width:850px){.archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.hero-compact{padding:23px 0 25px}.hero-compact h1{font-size:27px}.hero-compact .hero-actions{margin-top:12px}.documentation-home{padding:27px 0 38px}.photo-card{flex-basis:78vw;max-width:300px}.photo-card img{height:175px}.archive-page,.detail-page{padding:25px 0 45px}.archive-grid{grid-template-columns:1fr 1fr;gap:10px}.archive-card img{height:125px}.archive-card-content{padding:10px}.archive-card h3{font-size:12px}.detail-content{padding:18px}}
+
+/* KOREKSI HERO - PAKSA UKURAN RINGKAS */
+#home .hero.hero-compact {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 16px 0 18px !important;
+    overflow: hidden !important;
+}
+
+#home .hero-compact .hero-grid {
+    display: block !important;
+    min-height: 0 !important;
+}
+
+#home .hero-compact h1 {
+    font-size: clamp(23px, 4vw, 34px) !important;
+    line-height: 1.15 !important;
+    margin: 8px 0 !important;
+}
+
+#home .hero-compact p {
+    font-size: 12px !important;
+    margin: 6px 0 !important;
+}
+
+#home .hero-compact .hero-actions {
+    margin-top: 10px !important;
+}
+
+#home .hero-compact .btn {
+    padding: 8px 12px !important;
+}
