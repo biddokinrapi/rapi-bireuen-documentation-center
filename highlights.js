@@ -159,15 +159,15 @@ export async function handleHighlightsAPI(request, env) {
             FROM highlights
             WHERE is_active = 1
               AND (
-                  start_at IS NULL
-                  OR start_at = ''
-                  OR date(start_at) <= date('now')
-              )
-              AND (
-                  end_at IS NULL
-                  OR end_at = ''
-                  OR date(end_at) >= date('now')
-              )
+    start_at IS NULL
+    OR start_at = ''
+    OR date(start_at) <= date('now', '+7 hours')
+)
+AND (
+    end_at IS NULL
+    OR end_at = ''
+    OR date(end_at) >= date('now', '+7 hours')
+)
             ORDER BY sort_order ASC, created_at DESC
         `).all();
 
