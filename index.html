@@ -355,10 +355,34 @@
                 </div>
 
 
-                <!-- SEMENTARA: GAMBAR STATIS -->
-                <!-- Nantinya diganti dengan modul Sorotan RAPI Bireuen -->
+                <!-- SOROTAN RAPI DINAMIS -->
 
-                <aside>
+<aside class="highlights-home" id="highlightsHome">
+
+    <div class="highlights-heading">
+        <div>
+            <span class="highlights-label">PUBLIKASI KHUSUS</span>
+            <h3>Sorotan RAPI</h3>
+        </div>
+
+        <a href="sorotan.html" class="highlights-all">
+            Lihat Semua →
+        </a>
+    </div>
+
+    <div
+        id="highlightsDisplay"
+        class="highlights-display"
+        aria-live="polite"
+    >
+
+        <div class="highlights-loading">
+            Memuat publikasi Sorotan RAPI...
+        </div>
+
+    </div>
+
+</aside>
 
                     <img
                         src="assets/dirgahayu-rapi-46.jpg"
@@ -461,6 +485,7 @@
 
     <!-- JAVASCRIPT -->
     <script src="app.js"></script>
+<script src="highlights-public.js"></script>
 
 </body>
 </html>
