@@ -1,30 +1,72 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    ARCHIVE SYSTEM
-   Multi Photo Gallery Support
-   Version: 2.1
+   VERSION 3.0
+   CLOUDFLARE D1 API INTEGRATION
    ========================================================= */
 
-const KEY = 'rapiBireuenPostsV3';
-const PUBLISHER = 'Biddokin (JZ01AQI)';
+const API = "/api";
+const PUBLISHER = "Biddokin (JZ01AQI)";
 
 const $ = id => document.getElementById(id);
 
+let all = [];
+
 
 /* =========================================================
-   1. MEMBACA DATA DOKUMENTASI
+   1. MENGAMBIL DATA DARI CLOUDFLARE D1
    ========================================================= */
 
-function getPosts() {
+async function loadPosts() {
+
+    const archiveList = $("archiveList");
+
+    if (archiveList) {
+        archiveList.innerHTML = `
+            <div class="empty-archive">
+                Memuat arsip dokumentasi RAPI Bireuen...
+            </div>
+        `;
+    }
+
     try {
-        const data = JSON.parse(
-            localStorage.getItem(KEY) || '[]'
-        );
 
-        return Array.isArray(data) ? data : [];
+        const response = await fetch(API + "/posts", {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
 
-    } catch {
-        return [];
+        if (!response.ok) {
+            throw new Error("Gagal mengambil data arsip.");
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !Array.isArray(result.data)) {
+            throw new Error("Format data server tidak sesuai.");
+        }
+
+        all = result.data;
+
+        populateYears();
+
+        render();
+
+    } catch (error) {
+
+        console.error("Gagal memuat arsip:", error);
+
+        if (archiveList) {
+            archiveList.innerHTML = `
+                <div class="empty-archive">
+                    Arsip dokumentasi belum dapat dimuat.
+                    Silakan periksa koneksi internet dan coba kembali.
+                </div>
+            `;
+        }
+
     }
 }
 
@@ -33,77 +75,86 @@ function getPosts() {
    2. UTILITAS
    ========================================================= */
 
-function esc(value = '') {
+function esc(value = "") {
+
     return String(value).replace(/[&<>"']/g, char => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
     }[char]));
+
 }
 
 
-function dval(value = '') {
-    const date = new Date((value || '') + 'T00:00:00');
+function dval(value = "") {
+
+    const date = new Date((value || "") + "T00:00:00");
 
     return isNaN(date.getTime())
         ? new Date(0)
         : date;
+
 }
 
 
-function fullDate(value = '') {
-    if (!value || value === 'Tanggal tidak dicantumkan') {
-        return 'Tanggal tidak dicantumkan';
+function fullDate(value = "") {
+
+    if (!value) {
+        return "Tanggal tidak dicantumkan";
     }
 
-    return dval(value).toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
+    return dval(value).toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
     });
+
 }
 
 
 /* =========================================================
    3. MEMBACA GALERI FOTO
-   Mendukung dokumentasi baru dan lama.
    ========================================================= */
 
 function getPhotos(post) {
 
-    // Dokumentasi dengan banyak foto.
     if (
         Array.isArray(post.photos) &&
         post.photos.length > 0
     ) {
+
         return post.photos.filter(photo => {
+
             return photo &&
-                typeof photo.image === 'string' &&
+                typeof photo.image === "string" &&
                 photo.image.length > 0;
+
         });
+
     }
 
-    // Dokumentasi lama dengan satu foto.
     if (
-        typeof post.image === 'string' &&
+        typeof post.image === "string" &&
         post.image.length > 0
     ) {
+
         return [{
             image: post.image,
-            caption: ''
+            caption: ""
         }];
+
     }
 
     return [];
+
 }
 
 
 /* =========================================================
    4. FOTO SAMPUL
-   Mengikuti pilihan coverIndex dari panel admin.
    ========================================================= */
 
 function getCover(post) {
@@ -111,7 +162,7 @@ function getCover(post) {
     const photos = getPhotos(post);
 
     if (!photos.length) {
-        return '';
+        return "";
     }
 
     const index = Number(post.coverIndex);
@@ -121,40 +172,46 @@ function getCover(post) {
         index >= 0 &&
         index < photos.length
     ) {
+
         return photos[index].image;
+
     }
 
     return photos[0].image;
+
 }
 
 
 /* =========================================================
-   5. DATA DAN FILTER TAHUN
+   5. FILTER TAHUN
    ========================================================= */
 
-const all = getPosts();
+function populateYears() {
 
-const years = [
-    ...new Set(
-        all
-            .map(post => (post.date || '').slice(0, 4))
-            .filter(year => /^\d{4}$/.test(year))
-    )
-].sort().reverse();
+    const yearFilter = $("yearFilter");
 
+    if (!yearFilter) return;
 
-const yearFilter = $('yearFilter');
+    const selectedYear = yearFilter.value;
 
-if (yearFilter) {
+    const years = [
+        ...new Set(
+            all
+                .map(post => String(post.date || "").slice(0, 4))
+                .filter(year => /^\d{4}$/.test(year))
+        )
+    ].sort().reverse();
 
-    years.forEach(year => {
+    yearFilter.innerHTML = `
+        <option value="">Semua Tahun</option>
+        ${years.map(year => `
+            <option value="${esc(year)}">${esc(year)}</option>
+        `).join("")}
+    `;
 
-        yearFilter.insertAdjacentHTML(
-            'beforeend',
-            `<option value="${esc(year)}">${esc(year)}</option>`
-        );
-
-    });
+    if (years.includes(selectedYear)) {
+        yearFilter.value = selectedYear;
+    }
 
 }
 
@@ -165,16 +222,24 @@ if (yearFilter) {
 
 function render() {
 
-    const searchInput = $('search');
-    const yearInput = $('yearFilter');
-    const categoryInput = $('categoryFilter');
-    const archiveList = $('archiveList');
+    const searchInput = $("search");
+    const yearInput = $("yearFilter");
+    const categoryInput = $("categoryFilter");
+    const archiveList = $("archiveList");
 
     if (!archiveList) return;
 
-    const q = searchInput.value.toLowerCase().trim();
-    const year = yearInput.value;
-    const category = categoryInput.value;
+    const q = searchInput
+        ? searchInput.value.toLowerCase().trim()
+        : "";
+
+    const year = yearInput
+        ? yearInput.value
+        : "";
+
+    const category = categoryInput
+        ? categoryInput.value
+        : "";
 
 
     /* =====================================================
@@ -191,10 +256,10 @@ function render() {
                 post.category,
                 post.people,
                 post.activity
-            ].join(' ').toLowerCase();
+            ].join(" ").toLowerCase();
 
             return (
-                (!year || (post.date || '').startsWith(year)) &&
+                (!year || String(post.date || "").startsWith(year)) &&
                 (!category || post.category === category) &&
                 (!q || searchableText.includes(q)) &&
                 Boolean(getCover(post))
@@ -216,8 +281,8 @@ function render() {
                 return dateDifference;
             }
 
-            return Number(b.createdAt || 0) -
-                Number(a.createdAt || 0);
+            return String(b.createdAt || "")
+                .localeCompare(String(a.createdAt || ""));
 
         });
 
@@ -230,14 +295,15 @@ function render() {
 
     list.forEach(post => {
 
-        const date =
-            post.date || 'Tanggal tidak dicantumkan';
+        const date = post.date || "";
 
-        if (!groups[date]) {
-            groups[date] = [];
+        const key = date || "tanpa-tanggal";
+
+        if (!groups[key]) {
+            groups[key] = [];
         }
 
-        groups[date].push(post);
+        groups[key].push(post);
 
     });
 
@@ -272,12 +338,11 @@ function render() {
                 <div class="archive-day-title">
 
                     <h2>
-                        ${esc(fullDate(date))}
+                        ${esc(fullDate(date === "tanpa-tanggal" ? "" : date))}
                     </h2>
 
                     <span>
-                        ${posts.length}
-                        kegiatan
+                        ${posts.length} kegiatan
                     </span>
 
                 </div>
@@ -299,7 +364,7 @@ function render() {
 
                                 <img
                                     src="${esc(cover)}"
-                                    alt="${esc(post.title || 'Dokumentasi RAPI Bireuen')}"
+                                    alt="${esc(post.title || "Dokumentasi RAPI Bireuen")}"
                                     loading="lazy"
                                 >
 
@@ -308,12 +373,12 @@ function render() {
 
                                     <div class="post-meta">
 
-                                        ${esc(post.category || 'Dokumentasi')}
+                                        ${esc(post.category || "Dokumentasi")}
 
                                         ${
                                             post.location
-                                                ? ' · ' + esc(post.location)
-                                                : ''
+                                                ? " · " + esc(post.location)
+                                                : ""
                                         }
 
                                     </div>
@@ -324,19 +389,19 @@ function render() {
                                         Published by
 
                                         <strong>
-                                            ${esc(PUBLISHER)}
+                                            ${esc(post.publisher || PUBLISHER)}
                                         </strong>
 
                                     </div>
 
 
                                     <h3>
-                                        ${esc(post.title || 'Dokumentasi Kegiatan')}
+                                        ${esc(post.title || "Dokumentasi Kegiatan")}
                                     </h3>
 
 
                                     <p>
-                                        ${esc(post.description || '')}
+                                        ${esc(post.description || "")}
                                     </p>
 
 
@@ -347,7 +412,7 @@ function render() {
                                         ${
                                             photoCount > 1
                                                 ? ` · ${photoCount} foto`
-                                                : ''
+                                                : ""
                                         }
 
                                         →
@@ -360,7 +425,7 @@ function render() {
 
                         `;
 
-                    }).join('')}
+                    }).join("")}
 
                 </div>
 
@@ -368,7 +433,7 @@ function render() {
 
         `;
 
-    }).join('');
+    }).join("");
 
 }
 
@@ -377,14 +442,14 @@ function render() {
    7. AKTIFKAN PENCARIAN DAN FILTER
    ========================================================= */
 
-['search', 'yearFilter', 'categoryFilter'].forEach(id => {
+["search", "yearFilter", "categoryFilter"].forEach(id => {
 
     const element = $(id);
 
     if (!element) return;
 
     element.addEventListener(
-        id === 'search' ? 'input' : 'change',
+        id === "search" ? "input" : "change",
         render
     );
 
@@ -395,7 +460,7 @@ function render() {
    8. TAHUN FOOTER
    ========================================================= */
 
-const footerYear = $('year');
+const footerYear = $("year");
 
 if (footerYear) {
 
@@ -408,4 +473,4 @@ if (footerYear) {
    9. JALANKAN SISTEM ARSIP
    ========================================================= */
 
-render();
+loadPosts();
