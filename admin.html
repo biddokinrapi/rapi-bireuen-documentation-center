@@ -495,6 +495,58 @@
         font-size: 10px;
     }
 }
+    /* =====================================================
+   PERBAIKAN NAVIGASI DASHBOARD MOBILE
+   Mencegah menu administrator menutupi formulir
+   ===================================================== */
+
+@media (max-width: 800px) {
+
+    .admin-sidebar {
+        position: static !important;
+        width: 100%;
+        min-width: 0;
+        align-self: start;
+    }
+
+    .admin-sidebar nav.admin-menu {
+        display: grid !important;
+        position: static !important;
+
+        top: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        left: auto !important;
+
+        width: 100%;
+        padding: 0 !important;
+        margin: 0;
+
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+
+        flex-direction: initial;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+
+        z-index: auto !important;
+    }
+
+    .admin-sidebar nav.admin-menu button {
+        width: 100%;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .admin-sidebar nav.admin-menu .menu-divider,
+    .admin-sidebar nav.admin-menu .menu-label {
+        grid-column: 1 / -1;
+    }
+
+}
 </style>
 </head>
 
