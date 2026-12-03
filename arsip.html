@@ -36,6 +36,7 @@
 
 <body>
 
+
     <!-- IDENTITAS ORGANISASI -->
 
     <div class="topbar">
@@ -93,17 +94,23 @@
 
     <main class="archive-page">
 
-    <div class="container">
+        <div class="container">
 
-        <a
-            href="index.html"
-            class="back-link"
-            data-site-back
-        >
-            ← Kembali
-        </a>
 
-        <div class="archive-heading">
+            <!-- TOMBOL KEMBALI -->
+
+            <a
+                href="index.html"
+                class="back-link"
+                data-site-back
+            >
+                ← Kembali
+            </a>
+
+
+            <!-- JUDUL HALAMAN -->
+
+            <div class="archive-heading">
 
                 <label>
                     REKAM JEJAK PENGABDIAN
@@ -213,51 +220,78 @@
     </footer>
 
 
-    <!-- JAVASCRIPT ARSIP -->
+    <!-- SISTEM NAVIGASI KEMBALI -->
 
     <script>
-(function () {
 
-    "use strict";
+    (function () {
 
-    document.querySelectorAll("[data-site-back]").forEach(function (button) {
+        "use strict";
 
-        button.addEventListener("click", function (event) {
+        const backFallback =
+            new URLSearchParams(window.location.search)
+                .get("backFallback");
 
-            const previousPage = document.referrer;
+        document.querySelectorAll("[data-site-back]")
+            .forEach(function (button) {
 
-            if (!previousPage) {
-                return;
-            }
+                button.addEventListener("click", function (event) {
 
-            try {
+                    /*
+                     * Jika halaman berasal dari
+                     * tombol kembali Detail,
+                     * gunakan link Beranda sebagai fallback.
+                     */
 
-                const previousURL = new URL(previousPage);
+                    if (backFallback === "1") {
+                        return;
+                    }
 
-                if (previousURL.origin === window.location.origin) {
 
-                    event.preventDefault();
+                    const previousPage = document.referrer;
 
-                    window.history.back();
+                    if (!previousPage) {
+                        return;
+                    }
 
-                }
 
-            } catch (error) {
+                    try {
 
-                console.warn(
-                    "Riwayat navigasi tidak dapat diperiksa."
-                );
+                        const previousURL =
+                            new URL(previousPage);
 
-            }
+                        if (
+                            previousURL.origin ===
+                            window.location.origin
+                        ) {
 
-        });
+                            event.preventDefault();
 
-    });
+                            window.history.back();
 
-})();
-</script>
+                        }
 
-<script src="arsip.js"></script>
+                    } catch (error) {
+
+                        console.warn(
+                            "Riwayat navigasi tidak dapat diperiksa."
+                        );
+
+                    }
+
+                });
+
+            });
+
+    })();
+
+    </script>
+
+
+    <!-- JAVASCRIPT ARSIP -->
+
+    <script src="arsip.js"></script>
+
 
 </body>
 
