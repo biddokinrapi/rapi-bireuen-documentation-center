@@ -1,93 +1,236 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    ADMIN MANAGEMENT SYSTEM
-   Multi Photo Gallery + Individual Captions
-   Version: 2.0
+   VERSION 3.0
+   CLOUDFLARE D1 API INTEGRATION
    ========================================================= */
 
-const KEY = 'rapiBireuenPostsV3';
+const API = "/api";
+const TOKEN_KEY = "rapiAdminToken";
 
 const $ = id => document.getElementById(id);
 
 const MAX_PHOTOS = 10;
-const MAX_IMAGE_SIZE = 1600;
-const JPEG_QUALITY = 0.82;
+const MAX_IMAGE_SIZE = 1280;
+const MAX_IMAGE_LENGTH = 950000;
 
-let posts = readPosts();
+const JPEG_QUALITY = 0.68;
+
+let posts = [];
 let gallery = [];
 let isProcessing = false;
+let isLoggedIn = false;
 
 
 /* =========================================================
-   1. DATABASE LOCAL
+   1. API REQUEST
    ========================================================= */
 
-function readPosts() {
+async function apiRequest(path, options = {}) {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+
+    const headers = {
+        ...(options.headers || {})
+    };
+
+    if (options.body) {
+        headers["Content-Type"] = "application/json";
+    }
+
+    if (token) {
+        headers["Authorization"] = "Bearer " + token;
+    }
+
+    let response;
+
     try {
-        const data = JSON.parse(localStorage.getItem(KEY) || '[]');
-        return Array.isArray(data) ? data : [];
+        response = await fetch(API + path, {
+            ...options,
+            headers
+        });
     } catch {
-        return [];
+        throw new Error(
+            "Tidak dapat terhubung ke server. Periksa koneksi internet."
+        );
+    }
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("Respons server tidak dapat dibaca.");
+    }
+
+    if (!response.ok || result.success === false) {
+        if (response.status === 401) {
+            logout(false);
+        }
+
+        throw new Error(
+            result.message || "Permintaan gagal diproses."
+        );
+    }
+
+    return result;
+}
+
+
+/* =========================================================
+   2. AUTHENTICATION
+   ========================================================= */
+
+function showLogin() {
+    const loginPanel = $("loginPanel");
+    const workspace = $("adminWorkspace");
+
+    if (loginPanel) loginPanel.hidden = false;
+    if (workspace) workspace.hidden = true;
+
+    isLoggedIn = false;
+}
+
+
+function showWorkspace() {
+    const loginPanel = $("loginPanel");
+    const workspace = $("adminWorkspace");
+
+    if (loginPanel) loginPanel.hidden = true;
+    if (workspace) workspace.hidden = false;
+
+    isLoggedIn = true;
+}
+
+
+async function login(token) {
+    if (!token || !token.trim()) {
+        throw new Error("Masukkan kunci keamanan admin.");
+    }
+
+    const response = await fetch(API + "/admin/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            token: token.trim()
+        })
+    });
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("Respons login tidak valid.");
+    }
+
+    if (!response.ok || !result.success) {
+        throw new Error(
+            result.message || "Login gagal."
+        );
+    }
+
+    sessionStorage.setItem(
+        TOKEN_KEY,
+        token.trim()
+    );
+
+    await loadPosts();
+
+    showWorkspace();
+}
+
+
+async function validateSession() {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+
+    if (!token) {
+        showLogin();
+        return;
+    }
+
+    try {
+        await fetch(API + "/admin/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ token })
+        }).then(async response => {
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error("Sesi admin tidak berlaku.");
+            }
+        });
+
+        await loadPosts();
+
+        showWorkspace();
+
+    } catch {
+        sessionStorage.removeItem(TOKEN_KEY);
+        showLogin();
     }
 }
 
-function storePosts() {
-    try {
-        localStorage.setItem(KEY, JSON.stringify(posts));
-        renderPosts();
-        return true;
-    } catch (error) {
-        alert(
-            'Penyimpanan gagal.\n\n' +
-            'Kemungkinan ruang penyimpanan browser penuh. ' +
-            'Kurangi jumlah foto atau ekspor cadangan data terlebih dahulu.'
-        );
 
-        return false;
+function logout(showMessage = true) {
+    sessionStorage.removeItem(TOKEN_KEY);
+
+    posts = [];
+    gallery = [];
+
+    showLogin();
+
+    if (showMessage) {
+        alert("Anda telah keluar dari Ruang Admin.");
     }
 }
 
 
 /* =========================================================
-   2. UTILITAS
+   3. UTILITIES
    ========================================================= */
 
-function safe(value = '') {
+function safe(value = "") {
     return String(value).replace(/[&<>"']/g, char => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
     }[char]));
 }
 
+
 function createId() {
-    return 'rapi-' + Date.now() + '-' +
-        Math.random().toString(36).slice(2, 8);
+    return "rapi-" + crypto.randomUUID();
 }
+
 
 function getPhotos(post) {
     if (Array.isArray(post.photos) && post.photos.length) {
         return post.photos;
     }
 
-    // Kompatibilitas dengan dokumentasi versi lama.
     if (post.image) {
         return [{
             id: createId(),
             image: post.image,
-            caption: ''
+            caption: ""
         }];
     }
 
     return [];
 }
 
+
 function getCover(post) {
     const photos = getPhotos(post);
 
-    if (!photos.length) return '';
+    if (!photos.length) return "";
 
     const index = Number.isInteger(post.coverIndex)
         ? post.coverIndex
@@ -97,57 +240,124 @@ function getCover(post) {
 }
 
 
+function setStatus(message, isError = false) {
+    const status = $("status");
+
+    if (!status) return;
+
+    status.textContent = message;
+    status.style.color = isError ? "#b42318" : "#08783f";
+}
+
+
 /* =========================================================
-   3. KOMPRESI FOTO
+   4. LOAD DOCUMENTATION FROM CLOUDFLARE
+   ========================================================= */
+
+async function loadPosts() {
+    setStatus("Mengambil dokumentasi dari server...");
+
+    const result = await apiRequest("/posts");
+
+    posts = Array.isArray(result.data)
+        ? result.data
+        : [];
+
+    renderPosts();
+
+    setStatus(
+        posts.length + " dokumentasi berhasil dimuat."
+    );
+}
+
+
+/* =========================================================
+   5. IMAGE COMPRESSION
    ========================================================= */
 
 function compressImage(file) {
     return new Promise((resolve, reject) => {
-        if (!file.type.startsWith('image/')) {
-            reject(new Error('File bukan gambar.'));
+
+        if (!file.type.startsWith("image/")) {
+            reject(new Error("File bukan gambar."));
             return;
         }
 
         const reader = new FileReader();
 
-        reader.onerror = () => reject(
-            new Error('Gagal membaca foto.')
-        );
+        reader.onerror = () => {
+            reject(new Error("Gagal membaca foto."));
+        };
 
         reader.onload = () => {
             const img = new Image();
 
-            img.onerror = () => reject(
-                new Error('Foto tidak dapat dibuka.')
-            );
+            img.onerror = () => {
+                reject(new Error("Foto tidak dapat dibuka."));
+            };
 
-            img.onload = () => {
-                let width = img.width;
-                let height = img.height;
+            img.onload = async () => {
+                try {
+                    let width = img.width;
+                    let height = img.height;
 
-                const scale = Math.min(
-                    1,
-                    MAX_IMAGE_SIZE / Math.max(width, height)
-                );
+                    const scale = Math.min(
+                        1,
+                        MAX_IMAGE_SIZE / Math.max(width, height)
+                    );
 
-                width = Math.round(width * scale);
-                height = Math.round(height * scale);
+                    width = Math.round(width * scale);
+                    height = Math.round(height * scale);
 
-                const canvas = document.createElement('canvas');
+                    let result = "";
 
-                canvas.width = width;
-                canvas.height = height;
+                    for (let attempt = 0; attempt < 7; attempt++) {
 
-                const context = canvas.getContext('2d');
+                        const canvas = document.createElement("canvas");
 
-                context.drawImage(img, 0, 0, width, height);
+                        canvas.width = width;
+                        canvas.height = height;
 
-                const result = canvas.toDataURL(
-                    'image/jpeg',
-                    JPEG_QUALITY
-                );
+                        const context = canvas.getContext("2d");
 
-                resolve(result);
+                        context.drawImage(
+                            img,
+                            0,
+                            0,
+                            width,
+                            height
+                        );
+
+                        const quality = Math.max(
+                            0.35,
+                            JPEG_QUALITY - attempt * 0.06
+                        );
+
+                        result = canvas.toDataURL(
+                            "image/jpeg",
+                            quality
+                        );
+
+                        if (result.length <= MAX_IMAGE_LENGTH) {
+                            resolve(result);
+                            return;
+                        }
+
+                        width = Math.round(width * 0.82);
+                        height = Math.round(height * 0.82);
+                    }
+
+                    if (result.length > MAX_IMAGE_LENGTH) {
+                        throw new Error(
+                            "Foto terlalu besar. Gunakan foto dengan resolusi lebih rendah."
+                        );
+                    }
+
+                    resolve(result);
+
+                } catch (error) {
+                    reject(error);
+                }
             };
 
             img.src = reader.result;
@@ -159,7 +369,7 @@ function compressImage(file) {
 
 
 /* =========================================================
-   4. TAMBAH FOTO
+   6. ADD PHOTOS
    ========================================================= */
 
 async function addPhotos(files) {
@@ -168,11 +378,7 @@ async function addPhotos(files) {
     if (!selected.length) return;
 
     if (gallery.length + selected.length > MAX_PHOTOS) {
-        alert(
-            'Maksimal ' + MAX_PHOTOS +
-            ' foto untuk satu dokumentasi.'
-        );
-
+        alert("Maksimal 10 foto untuk satu dokumentasi.");
         return;
     }
 
@@ -180,11 +386,7 @@ async function addPhotos(files) {
 
     isProcessing = true;
 
-    const status = $('status');
-
-    if (status) {
-        status.textContent = 'Sedang memproses foto...';
-    }
+    setStatus("Sedang memproses foto...");
 
     try {
         for (const file of selected) {
@@ -193,38 +395,42 @@ async function addPhotos(files) {
             gallery.push({
                 id: createId(),
                 image,
-                caption: ''
+                caption: "",
+                isCover: gallery.length === 0
             });
         }
 
         renderGallery();
 
-        if (status) {
-            status.textContent =
-                selected.length + ' foto berhasil ditambahkan.';
-        }
+        setStatus(
+            selected.length + " foto berhasil diproses."
+        );
 
     } catch (error) {
-        alert(error.message || 'Gagal memproses foto.');
+        alert(error.message);
+        setStatus(error.message, true);
+
     } finally {
         isProcessing = false;
 
-        $('galleryFiles').value = '';
+        if ($("galleryFiles")) {
+            $("galleryFiles").value = "";
+        }
     }
 }
 
 
 /* =========================================================
-   5. TAMPILAN GALERI ADMIN
+   7. RENDER PHOTO GALLERY
    ========================================================= */
 
 function renderGallery() {
-    const container = $('galleryPreview');
+    const container = $("galleryPreview");
 
     if (!container) return;
 
-    $('photoCount').textContent =
-        gallery.length + ' / ' + MAX_PHOTOS + ' foto';
+    $("photoCount").textContent =
+        gallery.length + " / " + MAX_PHOTOS + " foto";
 
     if (!gallery.length) {
         container.innerHTML = `
@@ -247,17 +453,11 @@ function renderGallery() {
     }
 
     container.innerHTML = gallery.map((photo, index) => `
-        <div class="photo-item" data-index="${index}">
+        <div class="photo-item">
 
             <img
                 src="${photo.image}"
                 alt="Foto dokumentasi ${index + 1}"
-                style="
-                    width:100%;
-                    max-height:220px;
-                    object-fit:cover;
-                    border-radius:9px;
-                "
             >
 
             <div class="photo-controls">
@@ -267,38 +467,34 @@ function renderGallery() {
                         type="radio"
                         name="coverPhoto"
                         value="${index}"
-                        ${getCurrentCoverIndex() === index ? 'checked' : ''}
+                        ${photo.isCover ? "checked" : ""}
                         data-cover="${index}"
                     >
                     Jadikan Foto Sampul
                 </label>
 
                 <div class="photo-actions">
+
                     <button
                         type="button"
                         class="subtle"
                         data-up="${index}"
-                        ${index === 0 ? 'disabled' : ''}
-                    >
-                        ↑
-                    </button>
+                        ${index === 0 ? "disabled" : ""}
+                    >↑</button>
 
                     <button
                         type="button"
                         class="subtle"
                         data-down="${index}"
-                        ${index === gallery.length - 1 ? 'disabled' : ''}
-                    >
-                        ↓
-                    </button>
+                        ${index === gallery.length - 1 ? "disabled" : ""}
+                    >↓</button>
 
                     <button
                         type="button"
                         class="subtle danger"
                         data-remove="${index}"
-                    >
-                        Hapus Foto
-                    </button>
+                    >Hapus Foto</button>
+
                 </div>
 
             </div>
@@ -309,25 +505,21 @@ function renderGallery() {
                 <textarea
                     data-caption="${index}"
                     maxlength="400"
-                    placeholder="Contoh: Anggota RAPI Bireuen melakukan koordinasi sebelum kegiatan dimulai."
-                >${safe(photo.caption || '')}</textarea>
+                    placeholder="Tuliskan keterangan foto..."
+                >${safe(photo.caption || "")}</textarea>
             </div>
 
         </div>
-    `).join('');
+    `).join("");
 
     bindGalleryEvents();
 }
 
-function getCurrentCoverIndex() {
-    const selected = gallery.findIndex(photo => photo.isCover);
-
-    return selected >= 0 ? selected : 0;
-}
 
 function bindGalleryEvents() {
-    document.querySelectorAll('[data-caption]').forEach(input => {
-        input.addEventListener('input', () => {
+
+    document.querySelectorAll("[data-caption]").forEach(input => {
+        input.addEventListener("input", () => {
             const index = Number(input.dataset.caption);
 
             if (gallery[index]) {
@@ -336,47 +528,46 @@ function bindGalleryEvents() {
         });
     });
 
-    document.querySelectorAll('[data-cover]').forEach(input => {
-        input.addEventListener('change', () => {
+    document.querySelectorAll("[data-cover]").forEach(input => {
+        input.addEventListener("change", () => {
             const index = Number(input.dataset.cover);
 
             gallery.forEach((photo, i) => {
                 photo.isCover = i === index;
             });
+
+            renderGallery();
         });
     });
 
-    document.querySelectorAll('[data-up]').forEach(button => {
-        button.addEventListener('click', () => {
+    document.querySelectorAll("[data-up]").forEach(button => {
+        button.onclick = () => {
             movePhoto(Number(button.dataset.up), -1);
-        });
+        };
     });
 
-    document.querySelectorAll('[data-down]').forEach(button => {
-        button.addEventListener('click', () => {
+    document.querySelectorAll("[data-down]").forEach(button => {
+        button.onclick = () => {
             movePhoto(Number(button.dataset.down), 1);
-        });
+        };
     });
 
-    document.querySelectorAll('[data-remove]').forEach(button => {
-        button.addEventListener('click', () => {
+    document.querySelectorAll("[data-remove]").forEach(button => {
+        button.onclick = () => {
             removePhoto(Number(button.dataset.remove));
-        });
+        };
     });
 }
 
 
 /* =========================================================
-   6. ATUR URUTAN FOTO
+   8. PHOTO ORDER
    ========================================================= */
 
 function movePhoto(index, direction) {
     const target = index + direction;
 
-    if (
-        target < 0 ||
-        target >= gallery.length
-    ) return;
+    if (target < 0 || target >= gallery.length) return;
 
     const temp = gallery[index];
 
@@ -386,31 +577,36 @@ function movePhoto(index, direction) {
     renderGallery();
 }
 
+
 function removePhoto(index) {
     if (!gallery[index]) return;
 
-    if (!confirm('Hapus foto ini dari dokumentasi?')) {
+    if (!confirm("Hapus foto ini dari dokumentasi?")) {
         return;
     }
 
-    gallery.splice(index, 1);
+    const removed = gallery.splice(index, 1)[0];
+
+    if (removed.isCover && gallery.length) {
+        gallery[0].isCover = true;
+    }
 
     renderGallery();
 }
 
 
 /* =========================================================
-   7. TAMPILKAN DAFTAR DOKUMENTASI
+   9. RENDER DOCUMENTATION LIST
    ========================================================= */
 
 function renderPosts() {
-    const container = $('adminList');
+    const container = $("adminList");
 
     if (!container) return;
 
     const sorted = posts.slice().sort((a, b) => {
-        return Number(b.createdAt || 0) -
-            Number(a.createdAt || 0);
+        return String(b.createdAt || "")
+            .localeCompare(String(a.createdAt || ""));
     });
 
     container.innerHTML = sorted.map(post => {
@@ -451,24 +647,24 @@ function renderPosts() {
 
             </div>
         `;
-    }).join('') || `
+    }).join("") || `
         <p style="font-size:12px;color:#68766d">
             Belum ada dokumentasi diterbitkan.
         </p>
     `;
 
-    container.querySelectorAll('[data-edit]').forEach(button => {
+    container.querySelectorAll("[data-edit]").forEach(button => {
         button.onclick = () => editPost(button.dataset.edit);
     });
 
-    container.querySelectorAll('[data-delete]').forEach(button => {
+    container.querySelectorAll("[data-delete]").forEach(button => {
         button.onclick = () => deletePost(button.dataset.delete);
     });
 }
 
 
 /* =========================================================
-   8. EDIT DOKUMENTASI
+   10. EDIT DOCUMENTATION
    ========================================================= */
 
 function editPost(id) {
@@ -476,14 +672,14 @@ function editPost(id) {
 
     if (!post) return;
 
-    $('editId').value = post.id;
-    $('title').value = post.title || '';
-    $('category').value = post.category || 'Organisasi';
-    $('date').value = post.date || '';
-    $('location').value = post.location || '';
-    $('description').value = post.description || '';
-    $('people').value = post.people || '';
-    $('activity').value = post.activity || '';
+    $("editId").value = post.id;
+    $("title").value = post.title || "";
+    $("category").value = post.category || "Organisasi";
+    $("date").value = post.date || "";
+    $("location").value = post.location || "";
+    $("description").value = post.description || "";
+    $("people").value = post.people || "";
+    $("activity").value = post.activity || "";
 
     const oldPhotos = getPhotos(post);
 
@@ -494,66 +690,86 @@ function editPost(id) {
     gallery = oldPhotos.map((photo, index) => ({
         id: photo.id || createId(),
         image: photo.image,
-        caption: photo.caption || '',
+        caption: photo.caption || "",
         isCover: index === coverIndex
     }));
 
-    if (gallery.length && !gallery.some(photo => photo.isCover)) {
-        gallery[0].isCover = true;
-    }
-
     renderGallery();
 
-    $('formTitle').textContent = 'Perbarui Dokumentasi';
-    $('saveBtn').textContent = 'Simpan Perubahan';
-    $('cancelEdit').hidden = false;
+    $("formTitle").textContent = "Perbarui Dokumentasi";
+    $("saveBtn").textContent = "Simpan Perubahan";
+    $("cancelEdit").hidden = false;
 
-    $('status').textContent = 'Mode edit dokumentasi.';
+    setStatus("Mode edit dokumentasi.");
 
     window.scrollTo({
         top: 0,
-        behavior: 'smooth'
+        behavior: "smooth"
     });
 }
 
 
 /* =========================================================
-   9. HAPUS DOKUMENTASI
+   11. DELETE DOCUMENTATION
    ========================================================= */
 
-function deletePost(id) {
-    if (!confirm('Yakin ingin menghapus dokumentasi ini?')) {
+async function deletePost(id) {
+    if (!confirm(
+        "Yakin ingin menghapus dokumentasi ini?\n\n" +
+        "Seluruh foto yang terkait juga akan dihapus."
+    )) {
         return;
     }
 
-    posts = posts.filter(post => post.id !== id);
+    try {
+        setStatus("Menghapus dokumentasi...");
 
-    if (storePosts()) {
-        resetForm();
+        await apiRequest("/posts/" + encodeURIComponent(id), {
+            method: "DELETE"
+        });
+
+        posts = posts.filter(post => post.id !== id);
+
+        renderPosts();
+
+        if ($("editId").value === id) {
+            resetForm();
+        }
+
+        setStatus("Dokumentasi berhasil dihapus.");
+
+    } catch (error) {
+        alert(error.message);
+        setStatus(error.message, true);
     }
 }
 
 
 /* =========================================================
-   10. SIMPAN DOKUMENTASI
+   12. SAVE DOCUMENTATION
    ========================================================= */
 
-$('postForm').addEventListener('submit', event => {
+$("postForm").addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (isProcessing) {
-        alert('Tunggu sampai proses foto selesai.');
+    if (!isLoggedIn) {
+        alert("Silakan login terlebih dahulu.");
         return;
     }
 
-    const id = $('editId').value;
-
-    const oldPost = posts.find(post => post.id === id);
+    if (isProcessing) {
+        alert("Tunggu sampai proses foto selesai.");
+        return;
+    }
 
     if (!gallery.length) {
-        alert('Silakan unggah minimal satu foto dokumentasi.');
+        alert("Silakan unggah minimal satu foto dokumentasi.");
         return;
     }
+
+    const id = $("editId").value;
+
+    const oldPost = posts.find(post => post.id === id);
 
     const coverIndex = Math.max(
         0,
@@ -561,197 +777,294 @@ $('postForm').addEventListener('submit', event => {
     );
 
     const photos = gallery.map(photo => ({
-        id: photo.id || createId(),
         image: photo.image,
-        caption: photo.caption || ''
+        caption: photo.caption || ""
     }));
 
     const post = {
-        id: id || createId(),
-
-        title: $('title').value.trim(),
-        category: $('category').value,
-        date: $('date').value,
-        location: $('location').value.trim(),
-
-        description: $('description').value.trim(),
-        people: $('people').value.trim(),
-        activity: $('activity').value.trim(),
-
-        photos: photos,
-
-        coverIndex: coverIndex,
-
-        // Menjaga kompatibilitas halaman lama.
-        image: photos[coverIndex].image,
-
-        createdAt: oldPost?.createdAt || Date.now(),
-        updatedAt: Date.now()
+        title: $("title").value.trim(),
+        category: $("category").value,
+        date: $("date").value,
+        location: $("location").value.trim(),
+        description: $("description").value.trim(),
+        people: $("people").value.trim(),
+        activity: $("activity").value.trim(),
+        photos,
+        coverIndex
     };
 
-    if (id) {
-        posts = posts.map(item =>
-            item.id === id ? post : item
-        );
-    } else {
-        posts.push(post);
-    }
+    const saveButton = $("saveBtn");
 
-    if (storePosts()) {
+    saveButton.disabled = true;
+
+    try {
+        setStatus("Mengirim dokumentasi ke Cloudflare...");
+
+        const result = await apiRequest(
+            id
+                ? "/posts/" + encodeURIComponent(id)
+                : "/posts",
+            {
+                method: id ? "PUT" : "POST",
+                body: JSON.stringify(post)
+            }
+        );
+
+        if (id) {
+            posts = posts.map(item =>
+                item.id === id ? result.data : item
+            );
+        } else {
+            posts.unshift(result.data);
+        }
+
+        renderPosts();
+
         resetForm();
 
-        $('status').textContent =
-            'Dokumentasi berhasil disimpan di perangkat ini.';
+        setStatus(
+            result.message || "Dokumentasi berhasil diterbitkan."
+        );
 
-        setTimeout(() => {
-            $('status').textContent = '';
-        }, 4000);
+    } catch (error) {
+        alert(error.message);
+        setStatus(error.message, true);
+
+    } finally {
+        saveButton.disabled = false;
     }
 });
 
 
 /* =========================================================
-   11. RESET FORM
+   13. RESET FORM
    ========================================================= */
 
 function resetForm() {
-    $('postForm').reset();
+    $("postForm").reset();
 
-    $('editId').value = '';
+    $("editId").value = "";
 
     gallery = [];
 
     renderGallery();
 
-    $('formTitle').textContent =
-        'Terbitkan Dokumentasi Baru';
+    $("formTitle").textContent =
+        "Terbitkan Dokumentasi Baru";
 
-    $('saveBtn').textContent =
-        'Terbitkan Dokumentasi';
+    $("saveBtn").textContent =
+        "Terbitkan Dokumentasi";
 
-    $('cancelEdit').hidden = true;
+    $("cancelEdit").hidden = true;
 
-    $('status').textContent = '';
+    setStatus("");
 
     window.scrollTo({
         top: 0,
-        behavior: 'smooth'
+        behavior: "smooth"
     });
 }
 
-$('cancelEdit').addEventListener('click', resetForm);
+
+/* =========================================================
+   14. EXPORT DATABASE BACKUP
+   ========================================================= */
+
+async function exportBackup() {
+    try {
+        setStatus("Menyiapkan cadangan database...");
+
+        const result = await apiRequest("/posts");
+
+        const data = result.data || [];
+
+        const blob = new Blob(
+            [JSON.stringify(data, null, 2)],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download =
+            "cadangan-dokumentasi-rapi-bireuen.json";
+
+        link.click();
+
+        URL.revokeObjectURL(url);
+
+        setStatus("Cadangan berhasil diekspor.");
+
+    } catch (error) {
+        alert(error.message);
+        setStatus(error.message, true);
+    }
+}
 
 
 /* =========================================================
-   12. PILIH FOTO
+   15. IMPORT DATABASE BACKUP
    ========================================================= */
 
-$('galleryFiles').addEventListener('change', event => {
+async function importBackup(file) {
+    if (!file) return;
+
+    try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+
+        if (!Array.isArray(data)) {
+            throw new Error("Format cadangan tidak sesuai.");
+        }
+
+        if (!data.length) {
+            throw new Error("File cadangan tidak memiliki data.");
+        }
+
+        if (!confirm(
+            "Impor " + data.length +
+            " dokumentasi ke database Cloudflare?\n\n" +
+            "Data yang sudah ada tidak akan dihapus."
+        )) {
+            return;
+        }
+
+        for (let i = 0; i < data.length; i++) {
+            const item = data[i];
+
+            const photos = getPhotos(item);
+
+            const post = {
+                title: item.title || "",
+                category: item.category || "Lainnya",
+                date: item.date || "",
+                location: item.location || "",
+                description: item.description || "",
+                people: item.people || "",
+                activity: item.activity || "",
+                coverIndex: Number(item.coverIndex || 0),
+                photos: photos.map(photo => ({
+                    image: photo.image,
+                    caption: photo.caption || ""
+                }))
+            };
+
+            setStatus(
+                "Mengimpor dokumentasi " +
+                (i + 1) + " dari " + data.length + "..."
+            );
+
+            await apiRequest("/posts", {
+                method: "POST",
+                body: JSON.stringify(post)
+            });
+        }
+
+        await loadPosts();
+
+        alert("Seluruh dokumentasi berhasil diimpor.");
+
+    } catch (error) {
+        alert(
+            "Proses impor berhenti.\n\n" +
+            error.message +
+            "\n\nDokumentasi yang sudah berhasil diimpor tetap tersimpan."
+        );
+
+        await loadPosts().catch(() => {});
+    }
+}
+
+
+/* =========================================================
+   16. EVENT HANDLERS
+   ========================================================= */
+
+$("cancelEdit").addEventListener("click", resetForm);
+
+$("galleryFiles").addEventListener("change", event => {
     addPhotos(event.target.files);
 });
 
+$("export").addEventListener("click", exportBackup);
 
-/* =========================================================
-   13. EKSPOR CADANGAN JSON
-   ========================================================= */
-
-$('export').addEventListener('click', () => {
-    const blob = new Blob(
-        [JSON.stringify(posts, null, 2)],
-        { type: 'application/json' }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download =
-        'cadangan-dokumentasi-rapi-bireuen.json';
-
-    link.click();
-
-    URL.revokeObjectURL(url);
+$("importFile").addEventListener("change", async event => {
+    await importBackup(event.target.files[0]);
+    event.target.value = "";
 });
 
 
 /* =========================================================
-   14. IMPOR CADANGAN JSON
+   17. DISABLE OLD LOCAL CLEAR ALL
    ========================================================= */
 
-$('importFile').addEventListener('change', event => {
-    const file = event.target.files[0];
+const clearButton = $("clearAll");
 
-    if (!file) return;
+if (clearButton) {
+    clearButton.hidden = true;
+}
 
-    const reader = new FileReader();
 
-    reader.onload = () => {
-        try {
-            const data = JSON.parse(reader.result);
+/* =========================================================
+   18. LOGIN FORM
+   ========================================================= */
 
-            if (
-                !Array.isArray(data) ||
-                !data.every(post =>
-                    post &&
-                    post.title &&
-                    (post.image || (
-                        Array.isArray(post.photos) &&
-                        post.photos.length
-                    ))
-                )
-            ) {
-                throw new Error('Format tidak sesuai.');
-            }
+if ($("loginForm")) {
+    $("loginForm").addEventListener("submit", async event => {
+        event.preventDefault();
 
-            if (!confirm(
-                'Ganti seluruh dokumentasi saat ini dengan data cadangan?'
-            )) {
-                return;
-            }
+        const tokenInput = $("adminToken");
+        const loginButton = $("loginButton");
+        const loginStatus = $("loginStatus");
 
-            posts = data;
+        loginButton.disabled = true;
 
-            if (storePosts()) {
-                alert('Cadangan dokumentasi berhasil diimpor.');
-                resetForm();
-            }
-
-        } catch {
-            alert('File JSON tidak valid atau rusak.');
+        if (loginStatus) {
+            loginStatus.textContent = "Memeriksa akses...";
         }
 
-        event.target.value = '';
-    };
+        try {
+            await login(tokenInput.value);
 
-    reader.readAsText(file);
-});
+            tokenInput.value = "";
 
+            if (loginStatus) {
+                loginStatus.textContent = "";
+            }
 
-/* =========================================================
-   15. HAPUS SELURUH DATA
-   ========================================================= */
+        } catch (error) {
+            if (loginStatus) {
+                loginStatus.textContent = error.message;
+            }
 
-$('clearAll').addEventListener('click', () => {
-    if (!confirm(
-        'PERINGATAN!\n\n' +
-        'Seluruh dokumentasi pada browser ini akan dihapus.\n\n' +
-        'Apakah Anda yakin?'
-    )) {
-        return;
-    }
-
-    posts = [];
-
-    if (storePosts()) {
-        resetForm();
-    }
-});
+        } finally {
+            loginButton.disabled = false;
+        }
+    });
+}
 
 
 /* =========================================================
-   16. INISIALISASI
+   19. LOGOUT
    ========================================================= */
+
+if ($("logoutBtn")) {
+    $("logoutBtn").addEventListener("click", () => {
+        if (confirm("Keluar dari Ruang Admin?")) {
+            logout();
+        }
+    });
+}
+
+
+/* =========================================================
+   20. INITIALIZATION
+   ========================================================= */
+
+showLogin();
 
 renderGallery();
-renderPosts();
+
+validateSession();
