@@ -84,13 +84,6 @@
 
             </a>
 
-            <a
-                class="back-link"
-                href="index.html"
-            >
-                ← Kembali ke Beranda
-            </a>
-
         </div>
 
     </header>
@@ -100,9 +93,17 @@
 
     <main class="archive-page">
 
-        <div class="container">
+    <div class="container">
 
-            <div class="archive-heading">
+        <a
+            href="index.html"
+            class="back-link"
+            data-site-back
+        >
+            ← Kembali
+        </a>
+
+        <div class="archive-heading">
 
                 <label>
                     REKAM JEJAK PENGABDIAN
@@ -214,7 +215,49 @@
 
     <!-- JAVASCRIPT ARSIP -->
 
-    <script src="arsip.js"></script>
+    <script>
+(function () {
+
+    "use strict";
+
+    document.querySelectorAll("[data-site-back]").forEach(function (button) {
+
+        button.addEventListener("click", function (event) {
+
+            const previousPage = document.referrer;
+
+            if (!previousPage) {
+                return;
+            }
+
+            try {
+
+                const previousURL = new URL(previousPage);
+
+                if (previousURL.origin === window.location.origin) {
+
+                    event.preventDefault();
+
+                    window.history.back();
+
+                }
+
+            } catch (error) {
+
+                console.warn(
+                    "Riwayat navigasi tidak dapat diperiksa."
+                );
+
+            }
+
+        });
+
+    });
+
+})();
+</script>
+
+<script src="arsip.js"></script>
 
 </body>
 
