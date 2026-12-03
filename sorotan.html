@@ -275,11 +275,12 @@
             </a>
 
             <a
-                class="back-link"
-                href="index.html"
-            >
-                ← Beranda
-            </a>
+    href="index.html"
+    class="sorotan-back"
+    data-site-back
+>
+    ← Kembali
+</a>
 
         </div>
     </header>
@@ -411,7 +412,41 @@
 
         "use strict";
 
-        const API_URL = "/api/highlights";
+/* NAVIGASI KEMBALI SATU LANGKAH */
+
+document.querySelectorAll("[data-site-back]").forEach(function (button) {
+
+    button.addEventListener("click", function (event) {
+
+        const previousPage = document.referrer;
+
+        if (!previousPage) {
+            return;
+        }
+
+        try {
+
+            const previousURL = new URL(previousPage);
+
+            if (previousURL.origin === window.location.origin) {
+
+                event.preventDefault();
+
+                window.history.back();
+
+            }
+
+        } catch (error) {
+
+            console.warn("Riwayat navigasi tidak dapat diperiksa.");
+
+        }
+
+    });
+
+});
+
+const API_URL = "/api/highlights";
 
         const grid = document.getElementById(
             "sorotanGrid"
