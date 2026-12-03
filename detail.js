@@ -1,8 +1,9 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    DETAIL DOCUMENTATION SYSTEM
-   VERSION 3.1
+   VERSION 3.2
    CLOUDFLARE D1 API INTEGRATION
+   NAVIGATION HISTORY FIX
    ========================================================= */
 
 const API = "/api";
@@ -15,6 +16,47 @@ const postId = params.get("id");
 let post = null;
 let photos = [];
 let currentPhoto = 0;
+
+
+/* =========================================================
+   0. NAVIGASI KEMBALI
+   ========================================================= */
+
+if (container) {
+
+    container.addEventListener("click", function (event) {
+
+        const button = event.target.closest("[data-detail-back]");
+
+        if (!button) return;
+
+        const previousPage = document.referrer;
+
+        if (!previousPage) return;
+
+        try {
+
+            const previousURL = new URL(previousPage);
+
+            if (previousURL.origin === window.location.origin) {
+
+                event.preventDefault();
+
+                window.history.back();
+
+            }
+
+        } catch (error) {
+
+            console.warn(
+                "Riwayat halaman tidak dapat diperiksa."
+            );
+
+        }
+
+    });
+
+}
 
 
 /* =========================================================
@@ -344,7 +386,11 @@ function showMessage(message) {
 
     container.innerHTML = `
 
-        <a class="back-link" href="arsip.html">
+        <a
+            class="back-link"
+            href="arsip.html?backFallback=1"
+            data-detail-back
+        >
             ← Kembali ke Arsip Dokumentasi
         </a>
 
@@ -533,7 +579,11 @@ function renderDetail() {
 
     container.innerHTML = `
 
-        <a class="back-link" href="arsip.html">
+        <a
+            class="back-link"
+            href="arsip.html?backFallback=1"
+            data-detail-back
+        >
             ← Kembali ke Arsip Dokumentasi
         </a>
 
