@@ -1,7 +1,7 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    ADMIN - SOROTAN RAPI
-   VERSION 1.0
+   VERSION 1.1
    ========================================================= */
 
 (function () {
@@ -194,6 +194,8 @@
     async function loadItems() {
         const container = $("highlightList");
 
+        if (!container) return;
+
         container.innerHTML = `
             <div class="notice">
                 Memuat data Sorotan RAPI...
@@ -222,6 +224,8 @@
 
     function renderItems() {
         const container = $("highlightList");
+
+        if (!container) return;
 
         if (!items.length) {
             container.innerHTML = `
@@ -329,6 +333,7 @@
         $("highlightStart").value = item.start_at || "";
         $("highlightEnd").value = item.end_at || "";
         $("highlightOrder").value = Number(item.sort_order) || 0;
+
         $("highlightActive").checked =
             Number(item.is_active) === 1;
 
@@ -343,7 +348,9 @@
 
         $("highlightCancel").hidden = false;
 
-        message("Mode edit aktif. Gambar lama tetap digunakan jika tidak diganti.");
+        message(
+            "Mode edit aktif. Gambar lama tetap digunakan jika tidak diganti."
+        );
 
         $("highlightForm").scrollIntoView({
             behavior: "smooth",
@@ -357,20 +364,24 @@
         if (!item) return;
 
         try {
-            await request("/highlights/" + encodeURIComponent(id), {
-                method: "PUT",
-                body: JSON.stringify({
-                    title: item.title,
-                    description: item.description || "",
-                    linkUrl: item.link_url || "",
-                    startAt: item.start_at || "",
-                    endAt: item.end_at || "",
-                    sortOrder: Number(item.sort_order) || 0,
-                    isActive: Number(item.is_active) !== 1
-                })
-            });
+            await request(
+                "/highlights/" + encodeURIComponent(id),
+                {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        title: item.title,
+                        description: item.description || "",
+                        linkUrl: item.link_url || "",
+                        startAt: item.start_at || "",
+                        endAt: item.end_at || "",
+                        sortOrder: Number(item.sort_order) || 0,
+                        isActive: Number(item.is_active) !== 1
+                    })
+                }
+            );
 
             message("Status Sorotan berhasil diperbarui.");
+
             await loadItems();
 
         } catch (error) {
@@ -390,11 +401,15 @@
         }
 
         try {
-            await request("/highlights/" + encodeURIComponent(id), {
-                method: "DELETE"
-            });
+            await request(
+                "/highlights/" + encodeURIComponent(id),
+                {
+                    method: "DELETE"
+                }
+            );
 
             message("Sorotan berhasil dihapus.");
+
             await loadItems();
 
             if (editingId === id) {
@@ -412,6 +427,7 @@
         const button = $("highlightSubmit");
 
         button.disabled = true;
+
         message("Menyimpan Sorotan RAPI...");
 
         try {
@@ -422,7 +438,9 @@
             }
 
             if (!editingId && !selectedImage) {
-                throw new Error("Pilih gambar Sorotan terlebih dahulu.");
+                throw new Error(
+                    "Pilih gambar Sorotan terlebih dahulu."
+                );
             }
 
             const payload = {
@@ -455,6 +473,7 @@
             );
 
             resetForm();
+
             await loadItems();
 
         } catch (error) {
@@ -470,7 +489,10 @@
 
         if (!form) return;
 
-        form.addEventListener("submit", submitForm);
+        form.addEventListener(
+            "submit",
+            submitForm
+        );
 
         $("highlightCancel").addEventListener(
             "click",
@@ -482,33 +504,52 @@
             loadItems
         );
 
-        $("highlightImage").addEventListener("change", async event => {
-            const file = event.target.files[0];
+        $("highlightImage").addEventListener(
+            "change",
+            async event => {
+                const file = event.target.files[0];
 
-            if (!file) return;
+                if (!file) return;
 
-            try {
-                message("Menyiapkan gambar...");
+                try {
+                    message("Menyiapkan gambar...");
 
-                selectedImage = await compressImage(file);
+                    selectedImage = await compressImage(file);
 
-                $("highlightPreviewImage").src = selectedImage;
-                $("highlightPreview").hidden = false;
+                    $("highlightPreviewImage").src = selectedImage;
+                    $("highlightPreview").hidden = false;
 
-                message("Gambar siap digunakan.");
+                    message("Gambar siap digunakan.");
 
-            } catch (error) {
-                selectedImage = "";
-                event.target.value = "";
-                message(error.message, true);
+                } catch (error) {
+                    selectedImage = "";
+                    event.target.value = "";
+
+                    message(error.message, true);
+                }
             }
+        );
+
+        document.querySelectorAll(
+            '[data-module="highlights"]'
+        ).forEach(button => {
+            button.addEventListener("click", () => {
+                if (token()) {
+                    loadItems();
+                }
+            });
         });
 
-        loadItems();
+        if (token()) {
+            loadItems();
+        }
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initialize);
+        document.addEventListener(
+            "DOMContentLoaded",
+            initialize
+        );
     } else {
         initialize();
     }
