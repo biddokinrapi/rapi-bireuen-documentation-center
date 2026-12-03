@@ -1,7 +1,7 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    DETAIL DOCUMENTATION SYSTEM
-   VERSION 3.0
+   VERSION 3.1
    CLOUDFLARE D1 API INTEGRATION
    ========================================================= */
 
@@ -22,6 +22,7 @@ let currentPhoto = 0;
    ========================================================= */
 
 function esc(value = "") {
+
     return String(value).replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
@@ -29,11 +30,15 @@ function esc(value = "") {
         '"': "&quot;",
         "'": "&#39;"
     }[char]));
+
 }
 
 
 function pretty(value = "") {
-    if (!value) return "Tanggal tidak dicantumkan";
+
+    if (!value) {
+        return "Tanggal tidak dicantumkan";
+    }
 
     const date = new Date(value + "T00:00:00");
 
@@ -47,6 +52,7 @@ function pretty(value = "") {
         month: "long",
         year: "numeric"
     });
+
 }
 
 
@@ -56,7 +62,10 @@ function pretty(value = "") {
 
 function getPhotos(data) {
 
-    if (Array.isArray(data.photos) && data.photos.length) {
+    if (
+        Array.isArray(data.photos) &&
+        data.photos.length
+    ) {
 
         return data.photos
             .filter(photo =>
@@ -71,16 +80,26 @@ function getPhotos(data) {
 
     }
 
-    if (data.image) {
+    if (
+        typeof data.image === "string" &&
+        data.image.length > 0
+    ) {
+
         return [{
             image: data.image,
             caption: ""
         }];
+
     }
 
     return [];
+
 }
 
+
+/* =========================================================
+   3. MENENTUKAN FOTO SAMPUL
+   ========================================================= */
 
 function getCoverIndex(data) {
 
@@ -91,15 +110,18 @@ function getCoverIndex(data) {
         index >= 0 &&
         index < photos.length
     ) {
+
         return index;
+
     }
 
     return 0;
+
 }
 
 
 /* =========================================================
-   3. STYLE GALERI DAN LIGHTBOX
+   4. STYLE GALERI DAN LIGHTBOX
    ========================================================= */
 
 const galleryStyle = document.createElement("style");
@@ -150,6 +172,7 @@ galleryStyle.textContent = `
     font-size: 13px;
     line-height: 1.65;
     color: #435148;
+    white-space: pre-line;
 }
 
 .detail-gallery-number {
@@ -162,8 +185,28 @@ galleryStyle.textContent = `
     text-transform: uppercase;
 }
 
+.detail-cover-caption {
+    padding: 13px 16px;
+    color: #435148;
+    background: #f5f8f5;
+    border-top: 1px solid #e5ebe6;
+    font-size: 13px;
+    line-height: 1.65;
+    white-space: pre-line;
+}
+
 .detail-photo {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    object-fit: cover;
     cursor: zoom-in;
+    background: #edf1ed;
+}
+
+.detail-content p {
+    white-space: pre-line;
+    line-height: 1.8;
 }
 
 .detail-lightbox {
@@ -260,6 +303,10 @@ galleryStyle.textContent = `
         font-size: 19px;
     }
 
+    .detail-photo {
+        max-height: 360px;
+    }
+
     .lightbox-image {
         max-height: 65vh;
     }
@@ -288,7 +335,7 @@ document.head.appendChild(galleryStyle);
 
 
 /* =========================================================
-   4. PESAN STATUS
+   5. PESAN STATUS
    ========================================================= */
 
 function showMessage(message) {
@@ -296,6 +343,7 @@ function showMessage(message) {
     if (!container) return;
 
     container.innerHTML = `
+
         <a class="back-link" href="arsip.html">
             ← Kembali ke Arsip Dokumentasi
         </a>
@@ -303,13 +351,14 @@ function showMessage(message) {
         <div class="empty-archive">
             ${esc(message)}
         </div>
+
     `;
 
 }
 
 
 /* =========================================================
-   5. MENGAMBIL DETAIL DARI CLOUDFLARE D1
+   6. MENGAMBIL DETAIL DARI CLOUDFLARE D1
    ========================================================= */
 
 async function loadDetail() {
@@ -317,8 +366,11 @@ async function loadDetail() {
     if (!container) return;
 
     if (!postId) {
+
         showMessage("ID dokumentasi tidak ditemukan.");
+
         return;
+
     }
 
     showMessage("Memuat dokumentasi...");
@@ -336,19 +388,29 @@ async function loadDetail() {
         );
 
         if (response.status === 404) {
+
             showMessage("Dokumentasi tidak ditemukan.");
+
             return;
+
         }
 
         if (!response.ok) {
-            throw new Error("Gagal mengambil dokumentasi dari server.");
+
+            throw new Error(
+                "Gagal mengambil dokumentasi dari server."
+            );
+
         }
 
         const result = await response.json();
 
         if (!result.success || !result.data) {
+
             showMessage("Data dokumentasi tidak tersedia.");
+
             return;
+
         }
 
         post = result.data;
@@ -371,30 +433,42 @@ async function loadDetail() {
 
 
 /* =========================================================
-   6. MEMBANGUN GALERI
+   7. MEMBANGUN GALERI FOTO
    ========================================================= */
 
 function renderGallery(coverIndex) {
 
-    if (!photos.length) return "";
+    if (photos.length <= 1) {
+        return "";
+    }
 
-    const galleryHTML = photos.map((photo, index) => `
+    const otherPhotos = photos
+        .map((photo, index) => ({
+            ...photo,
+            originalIndex: index
+        }))
+        .filter(photo => photo.originalIndex !== coverIndex);
+
+    if (!otherPhotos.length) {
+        return "";
+    }
+
+    const galleryHTML = otherPhotos.map(photo => `
 
         <figure class="detail-gallery-item">
 
             <img
                 class="detail-gallery-image"
                 src="${esc(photo.image)}"
-                alt="Dokumentasi ${esc(post.title)} - Foto ${index + 1}"
-                data-photo-index="${index}"
-                loading="${index > 2 ? "lazy" : "eager"}"
+                alt="Dokumentasi ${esc(post.title)} - Foto ${photo.originalIndex + 1}"
+                data-photo-index="${photo.originalIndex}"
+                loading="lazy"
             >
 
             <figcaption class="detail-gallery-caption">
 
                 <span class="detail-gallery-number">
-                    Foto ${index + 1}
-                    ${index === coverIndex ? " · Foto Sampul" : ""}
+                    Foto ${photo.originalIndex + 1}
                 </span>
 
                 ${photo.caption
@@ -417,7 +491,9 @@ function renderGallery(coverIndex) {
             </h2>
 
             <div class="detail-gallery">
+
                 ${galleryHTML}
+
             </div>
 
         </section>
@@ -428,7 +504,7 @@ function renderGallery(coverIndex) {
 
 
 /* =========================================================
-   7. MENAMPILKAN DETAIL DOKUMENTASI
+   8. MENAMPILKAN DETAIL DOKUMENTASI
    ========================================================= */
 
 function renderDetail() {
@@ -438,7 +514,20 @@ function renderDetail() {
     const cover = photos[coverIndex];
 
     document.title =
-        (post.title || "Dokumentasi") + " · RAPI Bireuen";
+        (post.title || "Dokumentasi") +
+        " | RAPI Bireuen";
+
+    const descriptionMeta =
+        document.querySelector('meta[name="description"]');
+
+    if (descriptionMeta && post.description) {
+
+        descriptionMeta.setAttribute(
+            "content",
+            String(post.description).slice(0, 300)
+        );
+
+    }
 
     const galleryHTML = renderGallery(coverIndex);
 
@@ -457,21 +546,40 @@ function renderDetail() {
                     src="${esc(cover.image)}"
                     alt="${esc(post.title || "Dokumentasi RAPI Bireuen")}"
                     data-photo-index="${coverIndex}"
+                    fetchpriority="high"
                 >
+
+                <div class="detail-cover-caption">
+
+                    <strong>Foto Sampul</strong>
+
+                    <br>
+
+                    ${cover.caption
+                        ? esc(cover.caption)
+                        : "Keterangan foto sampul belum ditambahkan."
+                    }
+
+                </div>
 
             ` : ""}
 
             <div class="detail-content">
 
                 <div class="post-meta">
+
                     ${esc(post.category || "Dokumentasi")}
+
                 </div>
 
                 <div class="publisher">
+
                     Published by
+
                     <strong>
                         ${esc(post.publisher || PUBLISHER)}
                     </strong>
+
                 </div>
 
                 <h1>
@@ -535,51 +643,61 @@ function renderDetail() {
 
         ${galleryHTML}
 
-        <div class="detail-lightbox" id="detailLightbox">
+        ${photos.length ? `
 
-            <button
-                type="button"
-                class="lightbox-close"
-                id="lightboxClose"
-                aria-label="Tutup foto"
-            >×</button>
+            <div
+                class="detail-lightbox"
+                id="detailLightbox"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Galeri foto dokumentasi"
+            >
 
-            <button
-                type="button"
-                class="lightbox-nav lightbox-prev"
-                id="lightboxPrev"
-                aria-label="Foto sebelumnya"
-            >‹</button>
+                <button
+                    type="button"
+                    class="lightbox-close"
+                    id="lightboxClose"
+                    aria-label="Tutup foto"
+                >×</button>
 
-            <div class="lightbox-content">
+                <button
+                    type="button"
+                    class="lightbox-nav lightbox-prev"
+                    id="lightboxPrev"
+                    aria-label="Foto sebelumnya"
+                >‹</button>
 
-                <img
-                    class="lightbox-image"
-                    id="lightboxImage"
-                    src=""
-                    alt=""
-                >
+                <div class="lightbox-content">
 
-                <div
-                    class="lightbox-caption"
-                    id="lightboxCaption"
-                ></div>
+                    <img
+                        class="lightbox-image"
+                        id="lightboxImage"
+                        src=""
+                        alt=""
+                    >
 
-                <div
-                    class="lightbox-counter"
-                    id="lightboxCounter"
-                ></div>
+                    <div
+                        class="lightbox-caption"
+                        id="lightboxCaption"
+                    ></div>
+
+                    <div
+                        class="lightbox-counter"
+                        id="lightboxCounter"
+                    ></div>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="lightbox-nav lightbox-next"
+                    id="lightboxNext"
+                    aria-label="Foto berikutnya"
+                >›</button>
 
             </div>
 
-            <button
-                type="button"
-                class="lightbox-nav lightbox-next"
-                id="lightboxNext"
-                aria-label="Foto berikutnya"
-            >›</button>
-
-        </div>
+        ` : ""}
 
     `;
 
@@ -589,17 +707,31 @@ function renderDetail() {
 
 
 /* =========================================================
-   8. SISTEM LIGHTBOX
+   9. SISTEM LIGHTBOX
    ========================================================= */
 
 function activateLightbox() {
 
     if (!photos.length) return;
 
-    const lightbox = document.getElementById("detailLightbox");
-    const image = document.getElementById("lightboxImage");
-    const caption = document.getElementById("lightboxCaption");
-    const counter = document.getElementById("lightboxCounter");
+    const lightbox =
+        document.getElementById("detailLightbox");
+
+    const image =
+        document.getElementById("lightboxImage");
+
+    const caption =
+        document.getElementById("lightboxCaption");
+
+    const counter =
+        document.getElementById("lightboxCounter");
+
+    const previousButton =
+        document.getElementById("lightboxPrev");
+
+    const nextButton =
+        document.getElementById("lightboxNext");
+
 
     function showPhoto(index) {
 
@@ -647,37 +779,45 @@ function activateLightbox() {
     }
 
 
-    container.querySelectorAll("[data-photo-index]").forEach(item => {
+    container
+        .querySelectorAll("[data-photo-index]")
+        .forEach(item => {
 
-        item.addEventListener("click", () => {
+            item.addEventListener("click", () => {
 
-            openLightbox(
-                Number(item.dataset.photoIndex)
-            );
+                openLightbox(
+                    Number(item.dataset.photoIndex)
+                );
+
+            });
 
         });
 
-    });
 
+    previousButton.onclick = () => {
 
-    document.getElementById("lightboxPrev").onclick = () => {
         showPhoto(currentPhoto - 1);
+
     };
 
 
-    document.getElementById("lightboxNext").onclick = () => {
+    nextButton.onclick = () => {
+
         showPhoto(currentPhoto + 1);
+
     };
 
 
-    document.getElementById("lightboxClose").onclick =
-        closeLightbox;
+    document.getElementById("lightboxClose")
+        .onclick = closeLightbox;
 
 
     lightbox.addEventListener("click", event => {
 
         if (event.target === lightbox) {
+
             closeLightbox();
+
         }
 
     });
@@ -685,18 +825,26 @@ function activateLightbox() {
 
     document.addEventListener("keydown", event => {
 
-        if (!lightbox.classList.contains("active")) return;
+        if (!lightbox.classList.contains("active")) {
+            return;
+        }
 
         if (event.key === "Escape") {
+
             closeLightbox();
+
         }
 
         if (event.key === "ArrowLeft") {
+
             showPhoto(currentPhoto - 1);
+
         }
 
         if (event.key === "ArrowRight") {
+
             showPhoto(currentPhoto + 1);
+
         }
 
     });
@@ -705,18 +853,22 @@ function activateLightbox() {
 
 
 /* =========================================================
-   9. TAHUN FOOTER
+   10. TAHUN FOOTER
    ========================================================= */
 
-const footerYear = document.getElementById("year");
+const footerYear =
+    document.getElementById("year");
 
 if (footerYear) {
-    footerYear.textContent = new Date().getFullYear();
+
+    footerYear.textContent =
+        new Date().getFullYear();
+
 }
 
 
 /* =========================================================
-   10. JALANKAN SISTEM
+   11. JALANKAN SISTEM
    ========================================================= */
 
 loadDetail();
