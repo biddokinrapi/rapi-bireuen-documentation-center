@@ -22,6 +22,7 @@ const MAX_IMAGE_LENGTH = 1000000;
 const MAX_BODY_LENGTH = 12000000;
 
 const PUBLISHER = "Biddokin (JZ01AQI)";
+import { handleHighlightsAPI } from "./highlights.js";
 
 /* =========================================================
    1. JSON RESPONSE
@@ -503,6 +504,14 @@ async function handleAPI(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
+   const highlightsResponse = await handleHighlightsAPI(
+    request,
+    env
+);
+
+if (highlightsResponse) {
+    return highlightsResponse;
+}
 
     if (!db) {
         return json({
