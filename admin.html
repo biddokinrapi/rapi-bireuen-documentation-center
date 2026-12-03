@@ -860,22 +860,268 @@
                 </section>
 
                 <!-- SOROTAN RAPI -->
-                <section class="module-panel" id="module-highlights" hidden>
-                    <div class="panel module-placeholder">
-                        <div class="module-icon">▧</div>
-                        <h2>Sorotan RAPI Bireuen</h2>
+<section class="module-panel" id="module-highlights" hidden>
+
+    <div class="panel">
+
+        <h2>Sorotan RAPI Bireuen</h2>
+
+        <p class="panel-desc">
+            Kelola banner kegiatan, ucapan selamat,
+            karangan bunga, hari besar, dan publikasi khusus
+            yang akan ditampilkan di halaman depan website.
+        </p>
+
+        <div class="notice">
+            <b>Petunjuk:</b>
+            Gunakan gambar yang jelas dan berkualitas.
+            Sorotan yang berstatus aktif akan tersedia untuk
+            ditampilkan kepada pengunjung website.
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <h2 id="highlightFormTitle">
+            Tambah Sorotan Baru
+        </h2>
+
+        <form id="highlightForm">
+
+            <input type="hidden" id="highlightEditId">
+
+            <div class="form-grid">
+
+                <div class="field full">
+
+                    <label for="highlightTitle">
+                        JUDUL PUBLIKASI *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="highlightTitle"
+                        maxlength="150"
+                        required
+                        placeholder="Contoh: Selamat dan Sukses atas Pelantikan..."
+                    >
+
+                </div>
+
+                <div class="field full">
+
+                    <label for="highlightDescription">
+                        KETERANGAN PUBLIKASI
+                    </label>
+
+                    <textarea
+                        id="highlightDescription"
+                        maxlength="3000"
+                        placeholder="Tuliskan keterangan singkat mengenai publikasi ini."
+                    ></textarea>
+
+                </div>
+
+                <div class="field full">
+
+                    <label for="highlightImage">
+                        GAMBAR / BANNER *
+                    </label>
+
+                    <div class="upload-box">
+
+                        <strong>
+                            Pilih Gambar Publikasi
+                        </strong>
 
                         <p>
-                            Kelola banner kegiatan, ucapan selamat,
-                            karangan bunga, publikasi khusus, dan
-                            gambar utama yang ditampilkan di halaman depan.
+                            Format gambar akan dikompres otomatis
+                            agar lebih ringan saat ditampilkan.
+                            Format JPG, PNG, atau WebP.
                         </p>
 
-                        <span class="module-badge">
-                            MODUL BELUM DIHUBUNGKAN
-                        </span>
+                        <input
+                            type="file"
+                            id="highlightImage"
+                            accept="image/jpeg,image/png,image/webp"
+                        >
+
                     </div>
-                </section>
+
+                    <div
+                        id="highlightPreview"
+                        hidden
+                        style="margin-top:15px"
+                    >
+
+                        <img
+                            id="highlightPreviewImage"
+                            src=""
+                            alt="Pratinjau gambar Sorotan"
+                            style="
+                                display:block;
+                                width:100%;
+                                max-height:300px;
+                                object-fit:contain;
+                                background:#f1f5f2;
+                                border-radius:10px;
+                                border:1px solid #dce6df;
+                            "
+                        >
+
+                    </div>
+
+                </div>
+
+                <div class="field full">
+
+                    <label for="highlightLink">
+                        TAUTAN TAMBAHAN (OPSIONAL)
+                    </label>
+
+                    <input
+                        type="url"
+                        id="highlightLink"
+                        placeholder="https://..."
+                    >
+
+                </div>
+
+                <div class="field">
+
+                    <label for="highlightStart">
+                        TANGGAL MULAI TAYANG
+                    </label>
+
+                    <input
+                        type="date"
+                        id="highlightStart"
+                    >
+
+                </div>
+
+                <div class="field">
+
+                    <label for="highlightEnd">
+                        TANGGAL AKHIR TAYANG
+                    </label>
+
+                    <input
+                        type="date"
+                        id="highlightEnd"
+                    >
+
+                </div>
+
+                <div class="field">
+
+                    <label for="highlightOrder">
+                        URUTAN TAMPIL
+                    </label>
+
+                    <input
+                        type="number"
+                        id="highlightOrder"
+                        value="0"
+                        min="0"
+                    >
+
+                </div>
+
+                <div class="field">
+
+                    <label>
+                        STATUS PUBLIKASI
+                    </label>
+
+                    <label style="
+                        display:flex;
+                        align-items:center;
+                        gap:9px;
+                        font-size:12px;
+                        font-weight:700;
+                    ">
+
+                        <input
+                            type="checkbox"
+                            id="highlightActive"
+                            checked
+                            style="width:auto"
+                        >
+
+                        Aktif dan siap ditampilkan
+
+                    </label>
+
+                </div>
+
+            </div>
+
+            <div
+                class="tools"
+                style="margin-top:20px"
+            >
+
+                <button
+                    type="submit"
+                    class="submit"
+                    id="highlightSubmit"
+                >
+                    Terbitkan Sorotan
+                </button>
+
+                <button
+                    type="button"
+                    class="subtle"
+                    id="highlightCancel"
+                    hidden
+                >
+                    Batalkan Edit
+                </button>
+
+            </div>
+
+            <div
+                id="highlightStatus"
+                role="status"
+                style="
+                    margin-top:15px;
+                    font-size:12px;
+                    font-weight:700;
+                "
+            ></div>
+
+        </form>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="dashboard-section-head">
+
+            <h2>Daftar Sorotan</h2>
+
+            <button
+                type="button"
+                class="subtle"
+                id="highlightRefresh"
+            >
+                ↻ Perbarui
+            </button>
+
+        </div>
+
+        <div
+            class="admin-list"
+            id="highlightList"
+        >
+            Memuat data...
+        </div>
+
+    </div>
+
+</section>
 
                 <!-- PAPAN INFORMASI -->
                 <section class="module-panel" id="module-information" hidden>
