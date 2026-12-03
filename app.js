@@ -1,31 +1,80 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    HOMEPAGE DOCUMENTATION SYSTEM
-   Multi Photo Gallery Support
-   Version: 2.1
+   VERSION 3.0
+   CLOUDFLARE D1 API INTEGRATION
    ========================================================= */
 
-const KEY = 'rapiBireuenPostsV3';
-const PUBLISHER = 'Biddokin (JZ01AQI)';
+const API = "/api";
 
-const postsEl = document.getElementById('posts');
-const emptyNote = document.getElementById('emptyNote');
+const PUBLISHER = "Biddokin (JZ01AQI)";
+
+const postsEl = document.getElementById("posts");
+const emptyNote = document.getElementById("emptyNote");
 
 
 /* =========================================================
-   1. DATABASE
+   1. DATABASE - CLOUDFLARE D1
    ========================================================= */
 
-function getPosts() {
+let posts = [];
+
+
+async function loadPosts() {
+
+    if (postsEl) {
+        postsEl.innerHTML = `
+            <p style="font-size:12px;color:#68766d">
+                Memuat dokumentasi RAPI Bireuen...
+            </p>
+        `;
+    }
+
     try {
-        const data = JSON.parse(
-            localStorage.getItem(KEY) || '[]'
-        );
 
-        return Array.isArray(data) ? data : [];
+        const response = await fetch(API + "/posts", {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
 
-    } catch {
-        return [];
+        if (!response.ok) {
+            throw new Error("Gagal mengambil dokumentasi.");
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !Array.isArray(result.data)) {
+            throw new Error("Format data server tidak sesuai.");
+        }
+
+        posts = result.data;
+
+        render();
+
+    } catch (error) {
+
+        console.error("Gagal memuat dokumentasi:", error);
+
+        if (postsEl) {
+            postsEl.innerHTML = `
+                <p style="
+                    padding:20px;
+                    text-align:center;
+                    color:#a52e2e;
+                    font-size:12px;
+                ">
+                    Dokumentasi belum dapat dimuat.
+                    Silakan periksa koneksi internet dan coba kembali.
+                </p>
+            `;
+        }
+
+        if (emptyNote) {
+            emptyNote.style.display = "none";
+        }
+
     }
 }
 
@@ -34,35 +83,41 @@ function getPosts() {
    2. UTILITAS
    ========================================================= */
 
-function esc(value = '') {
+function esc(value = "") {
+
     return String(value).replace(/[&<>"']/g, char => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
     }[char]));
+
 }
 
 
-function dateValue(value = '') {
-    const date = new Date((value || '') + 'T00:00:00');
+function dateValue(value = "") {
+
+    const date = new Date((value || "") + "T00:00:00");
 
     return isNaN(date.getTime())
         ? new Date(0)
         : date;
+
 }
 
 
-function prettyDate(value = '') {
+function prettyDate(value = "") {
+
     const date = dateValue(value);
 
-    return date.toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
+    return date.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
     });
+
 }
 
 
@@ -73,35 +128,40 @@ function prettyDate(value = '') {
 
 function getPhotos(post) {
 
-    // Format baru: beberapa foto.
     if (
         Array.isArray(post.photos) &&
         post.photos.length > 0
     ) {
+
         return post.photos.filter(photo => {
+
             return photo &&
-                typeof photo.image === 'string' &&
+                typeof photo.image === "string" &&
                 photo.image.length > 0;
+
         });
+
     }
 
-    // Format lama: satu foto.
     if (
-        typeof post.image === 'string' &&
+        typeof post.image === "string" &&
         post.image.length > 0
     ) {
+
         return [{
             image: post.image,
-            caption: ''
+            caption: ""
         }];
+
     }
 
     return [];
+
 }
 
 
 /* =========================================================
-   4. MENGAMBIL FOTO SAMPUL YANG BENAR
+   4. MENGAMBIL FOTO SAMPUL
    ========================================================= */
 
 function getCover(post) {
@@ -109,7 +169,7 @@ function getCover(post) {
     const photos = getPhotos(post);
 
     if (!photos.length) {
-        return '';
+        return "";
     }
 
     const index = Number(post.coverIndex);
@@ -119,11 +179,13 @@ function getCover(post) {
         index >= 0 &&
         index < photos.length
     ) {
+
         return photos[index].image;
+
     }
 
-    // Jika belum ada pilihan sampul, gunakan foto pertama.
     return photos[0].image;
+
 }
 
 
@@ -131,9 +193,9 @@ function getCover(post) {
    5. URUTAN DOKUMENTASI TERBARU
    ========================================================= */
 
-function sortPosts(posts) {
+function sortPosts(list) {
 
-    return posts.slice().sort((a, b) => {
+    return list.slice().sort((a, b) => {
 
         const dateDifference =
             dateValue(b.date) - dateValue(a.date);
@@ -142,10 +204,11 @@ function sortPosts(posts) {
             return dateDifference;
         }
 
-        return Number(b.createdAt || 0) -
-            Number(a.createdAt || 0);
+        return String(b.createdAt || "")
+            .localeCompare(String(a.createdAt || ""));
 
     });
+
 }
 
 
@@ -157,7 +220,7 @@ function render() {
 
     if (!postsEl) return;
 
-    const list = sortPosts(getPosts());
+    const list = sortPosts(posts);
 
     const latestPosts = list
         .filter(post => getCover(post))
@@ -179,7 +242,7 @@ function render() {
 
                 <img
                     src="${esc(cover)}"
-                    alt="${esc(post.title || 'Dokumentasi RAPI Bireuen')}"
+                    alt="${esc(post.title || "Dokumentasi RAPI Bireuen")}"
                     loading="lazy"
                 >
 
@@ -188,27 +251,27 @@ function render() {
                     <div class="post-meta">
                         ${esc(prettyDate(post.date))}
                         ·
-                        ${esc(post.category || 'Dokumentasi')}
+                        ${esc(post.category || "Dokumentasi")}
                     </div>
 
                     <div class="publisher">
                         Published by
-                        <strong>${esc(PUBLISHER)}</strong>
+                        <strong>${esc(post.publisher || PUBLISHER)}</strong>
                     </div>
 
                     <h3>
-                        ${esc(post.title || 'Dokumentasi Kegiatan')}
+                        ${esc(post.title || "Dokumentasi Kegiatan")}
                     </h3>
 
                     <p>
-                        ${esc(post.description || '')}
+                        ${esc(post.description || "")}
                     </p>
 
                     <span class="more">
                         Lihat dokumentasi
                         ${photoCount > 1
                             ? ` · ${photoCount} foto`
-                            : ''
+                            : ""
                         }
                         →
                     </span>
@@ -219,7 +282,7 @@ function render() {
 
         `;
 
-    }).join('');
+    }).join("");
 
 
     /* =====================================================
@@ -229,7 +292,7 @@ function render() {
     if (emptyNote) {
 
         emptyNote.style.display =
-            latestPosts.length ? 'none' : 'block';
+            latestPosts.length ? "none" : "block";
 
     }
 
@@ -240,15 +303,15 @@ function render() {
    8. MENU NAVIGASI MOBILE
    ========================================================= */
 
-const hamburger = document.getElementById('hamb');
+const hamburger = document.getElementById("hamb");
 
-const navigation = document.getElementById('nav');
+const navigation = document.getElementById("nav");
 
 if (hamburger && navigation) {
 
-    hamburger.addEventListener('click', () => {
+    hamburger.addEventListener("click", () => {
 
-        navigation.classList.toggle('open');
+        navigation.classList.toggle("open");
 
     });
 
@@ -259,7 +322,7 @@ if (hamburger && navigation) {
    9. TAHUN FOOTER
    ========================================================= */
 
-const year = document.getElementById('year');
+const year = document.getElementById("year");
 
 if (year) {
 
@@ -272,4 +335,4 @@ if (year) {
    10. JALANKAN HALAMAN
    ========================================================= */
 
-render();
+loadPosts();
