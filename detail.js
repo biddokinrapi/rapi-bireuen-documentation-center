@@ -666,8 +666,8 @@ function renderDetail() {
                 ${post.people ? `
 
                     <h2 class="detail-subtitle">
-                        Orang dalam Dokumentasi
-                    </h2>
+    PIHAK / ANGGOTA YANG TERLIBAT
+</h2>
 
                     <p>
                         ${esc(post.people)}
