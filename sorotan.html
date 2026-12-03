@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <meta
+        name="theme-color"
+        content="#08783f"
+    >
+
+    <meta
+        name="description"
+        content="Publikasi khusus, ucapan, penghargaan, dan informasi istimewa RAPI Kabupaten Bireuen."
+    >
+
+    <title>Sorotan RAPI | RAPI Kabupaten Bireuen</title>
+
+    <link
+        rel="icon"
+        href="assets/logo-rapi-bireuen.jpg"
+    >
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+    <style>
+        /* =========================================
+           SOROTAN RAPI
+           ========================================= */
+
+        .sorotan-page {
+            min-height: 70vh;
+            padding: 45px 0 70px;
+            background: #f5f8f5;
+        }
+
+        .sorotan-heading {
+            margin-bottom: 30px;
+        }
+
+        .sorotan-heading label {
+            color: #a17a24;
+            font-size: 10px;
+            font-weight: 850;
+            letter-spacing: .16em;
+        }
+
+        .sorotan-heading h1 {
+            margin: 8px 0 10px;
+            color: #063b27;
+            font-size: clamp(28px, 5vw, 42px);
+            line-height: 1.2;
+        }
+
+        .sorotan-heading p {
+            max-width: 650px;
+            margin: 0;
+            color: #68766d;
+            font-size: 13px;
+        }
+
+        .sorotan-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 25px;
+            color: #08783f;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .sorotan-back:hover {
+            color: #063b27;
+        }
+
+        /* GRID PUBLIKASI */
+
+        .sorotan-grid {
+            display: grid;
+            grid-template-columns: repeat(
+                3,
+                minmax(0, 1fr)
+            );
+            gap: 20px;
+        }
+
+        .sorotan-card {
+            min-width: 0;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #e4ebe6;
+            border-radius: 15px;
+            box-shadow: 0 7px 22px #052e2010;
+        }
+
+        .sorotan-image-button {
+            display: block;
+            width: 100%;
+            padding: 0;
+            border: 0;
+            background: #eaf1ec;
+            cursor: zoom-in;
+        }
+
+        .sorotan-card img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+        }
+
+        .sorotan-content {
+            padding: 17px;
+        }
+
+        .sorotan-content h2 {
+            margin: 0 0 8px;
+            color: #123c29;
+            font-size: 16px;
+            line-height: 1.4;
+        }
+
+        .sorotan-content p {
+            margin: 0;
+            color: #68766d;
+            font-size: 12px;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+
+        .sorotan-link {
+            display: inline-block;
+            margin-top: 12px;
+            color: #08783f;
+            font-size: 11px;
+            font-weight: 850;
+        }
+
+        /* STATUS */
+
+        .sorotan-status {
+            padding: 35px 20px;
+            background: #fff;
+            border: 1px dashed #d6e4da;
+            border-radius: 13px;
+            color: #68766d;
+            font-size: 13px;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        /* LIGHTBOX */
+
+        .sorotan-lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #000e;
+        }
+
+        .sorotan-lightbox[hidden] {
+            display: none !important;
+        }
+
+        .sorotan-lightbox img {
+            display: block;
+            max-width: 100%;
+            max-height: 88vh;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .sorotan-close {
+            position: absolute;
+            top: 15px;
+            right: 18px;
+            width: 43px;
+            height: 43px;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            color: #123c29;
+            font-size: 26px;
+            cursor: pointer;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 850px) {
+            .sorotan-grid {
+                grid-template-columns: repeat(
+                    2,
+                    minmax(0, 1fr)
+                );
+                gap: 14px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .sorotan-page {
+                padding: 28px 0 45px;
+            }
+
+            .sorotan-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .sorotan-content {
+                padding: 14px;
+            }
+
+            .sorotan-content h2 {
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- IDENTITAS ORGANISASI -->
+
+    <div class="topbar">
+        <div class="container">
+
+            <span>
+                RADIO ANTAR PENDUDUK INDONESIA
+                · KABUPATEN BIREUEN
+            </span>
+
+            <span>
+                PUBLIKASI KHUSUS ORGANISASI
+            </span>
+
+        </div>
+    </div>
+
+
+    <!-- HEADER -->
+
+    <header>
+        <div class="container nav">
+
+            <a
+                class="brand"
+                href="index.html"
+            >
+
+                <img
+                    src="assets/logo-rapi-bireuen.jpg"
+                    alt="Logo RAPI Kabupaten Bireuen"
+                >
+
+                <span>
+                    <b>RAPI BIREUEN</b>
+
+                    <small>
+                        DOKUMENTASI & INFORMASI
+                    </small>
+                </span>
+
+            </a>
+
+            <a
+                class="back-link"
+                href="index.html"
+            >
+                ← Beranda
+            </a>
+
+        </div>
+    </header>
+
+
+    <!-- KONTEN SOROTAN -->
+
+    <main class="sorotan-page">
+
+        <div class="container">
+
+            <a
+                href="index.html"
+                class="sorotan-back"
+            >
+                ← Kembali ke Beranda
+            </a>
+
+
+            <div class="sorotan-heading">
+
+                <label>
+                    PUBLIKASI KHUSUS
+                </label>
+
+                <h1>
+                    Sorotan RAPI
+                </h1>
+
+                <p>
+                    Ruang publikasi khusus RAPI Kabupaten Bireuen
+                    untuk menyampaikan ucapan, penghargaan,
+                    peringatan, informasi istimewa, dan berbagai
+                    momen penting organisasi.
+                </p>
+
+            </div>
+
+
+            <!-- DAFTAR PUBLIKASI -->
+
+            <div
+                id="sorotanGrid"
+                class="sorotan-grid"
+            >
+
+                <div
+                    class="sorotan-status"
+                    style="grid-column: 1 / -1;"
+                >
+                    Memuat publikasi Sorotan RAPI...
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <div class="container foot">
+
+            <div class="foot-brand">
+
+                <img
+                    src="assets/logo-rapi-bireuen.jpg"
+                    alt="Logo RAPI"
+                >
+
+                <div>
+                    <b>RAPI KABUPATEN BIREUEN</b>
+
+                    <small>
+                        DOCUMENTATION & INFORMATION CENTER
+                    </small>
+                </div>
+
+            </div>
+
+            <p>
+                Mengabadikan pengabdian,
+                menginformasikan kegiatan.
+            </p>
+
+            <div class="copyright">
+                © <span id="year"></span>
+                RAPI Kabupaten Bireuen · BIDDOKIN
+            </div>
+
+        </div>
+
+    </footer>
+
+
+    <!-- LIGHTBOX -->
+
+    <div
+        id="sorotanLightbox"
+        class="sorotan-lightbox"
+        hidden
+    >
+
+        <button
+            type="button"
+            id="sorotanClose"
+            class="sorotan-close"
+            aria-label="Tutup gambar"
+        >
+            ×
+        </button>
+
+        <img
+            id="sorotanLightboxImage"
+            src=""
+            alt="Gambar Sorotan RAPI"
+        >
+
+    </div>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script>
+    (function () {
+
+        "use strict";
+
+        const API_URL = "/api/highlights";
+
+        const grid = document.getElementById(
+            "sorotanGrid"
+        );
+
+        const lightbox = document.getElementById(
+            "sorotanLightbox"
+        );
+
+        const lightboxImage = document.getElementById(
+            "sorotanLightboxImage"
+        );
+
+        const closeButton = document.getElementById(
+            "sorotanClose"
+        );
+
+
+        /* TAHUN FOOTER */
+
+        document.getElementById(
+            "year"
+        ).textContent = new Date().getFullYear();
+
+
+        /* UTILITAS */
+
+        function createElement(
+            tag,
+            className,
+            text
+        ) {
+            const element = document.createElement(tag);
+
+            if (className) {
+                element.className = className;
+            }
+
+            if (text !== undefined) {
+                element.textContent = text;
+            }
+
+            return element;
+        }
+
+
+        function safeLink(value) {
+
+            if (!value) return "";
+
+            try {
+
+                const url = new URL(
+                    value,
+                    window.location.origin
+                );
+
+                if (
+                    url.protocol !== "https:" &&
+                    url.protocol !== "http:"
+                ) {
+                    return "";
+                }
+
+                return url.href;
+
+            } catch {
+
+                return "";
+
+            }
+        }
+
+
+        /* LIGHTBOX */
+
+        function openLightbox(imageUrl, title) {
+
+            lightboxImage.src = imageUrl;
+
+            lightboxImage.alt = title ||
+                "Gambar Sorotan RAPI";
+
+            lightbox.hidden = false;
+
+        }
+
+
+        function closeLightbox() {
+
+            lightbox.hidden = true;
+
+            lightboxImage.removeAttribute("src");
+
+        }
+
+
+        closeButton.addEventListener(
+            "click",
+            closeLightbox
+        );
+
+
+        lightbox.addEventListener(
+            "click",
+            function (event) {
+
+                if (event.target === lightbox) {
+                    closeLightbox();
+                }
+
+            }
+        );
+
+
+        document.addEventListener(
+            "keydown",
+            function (event) {
+
+                if (event.key === "Escape") {
+                    closeLightbox();
+                }
+
+            }
+        );
+
+
+        /* TAMPILKAN PUBLIKASI */
+
+        function renderHighlights(items) {
+
+            grid.replaceChildren();
+
+            if (!items.length) {
+
+                const empty = createElement(
+                    "div",
+                    "sorotan-status",
+                    "Belum ada publikasi Sorotan RAPI yang tersedia saat ini. Publikasi khusus akan ditampilkan di halaman ini setelah diterbitkan dan diaktifkan oleh pengurus."
+                );
+
+                empty.style.gridColumn = "1 / -1";
+
+                grid.appendChild(empty);
+
+                return;
+            }
+
+
+            items.forEach(function (item) {
+
+                if (
+                    !item.image_url ||
+                    typeof item.image_url !== "string"
+                ) {
+                    return;
+                }
+
+
+                const card = createElement(
+                    "article",
+                    "sorotan-card"
+                );
+
+
+                /* GAMBAR */
+
+                const imageButton = createElement(
+                    "button",
+                    "sorotan-image-button"
+                );
+
+                imageButton.type = "button";
+
+                imageButton.setAttribute(
+                    "aria-label",
+                    "Perbesar gambar " +
+                    (item.title || "Sorotan RAPI")
+                );
+
+
+                const image = document.createElement(
+                    "img"
+                );
+
+                image.src = item.image_url;
+
+                image.alt = item.title ||
+                    "Sorotan RAPI";
+
+                image.loading = "lazy";
+
+
+                imageButton.appendChild(image);
+
+
+                imageButton.addEventListener(
+                    "click",
+                    function () {
+
+                        openLightbox(
+                            item.image_url,
+                            item.title
+                        );
+
+                    }
+                );
+
+
+                card.appendChild(imageButton);
+
+
+                /* KETERANGAN */
+
+                const content = createElement(
+                    "div",
+                    "sorotan-content"
+                );
+
+
+                content.appendChild(
+                    createElement(
+                        "h2",
+                        "",
+                        item.title || "Sorotan RAPI"
+                    )
+                );
+
+
+                if (item.description) {
+
+                    content.appendChild(
+                        createElement(
+                            "p",
+                            "",
+                            item.description
+                        )
+                    );
+
+                }
+
+
+                /* TAUTAN TAMBAHAN */
+
+                const linkUrl = safeLink(
+                    item.link_url
+                );
+
+                if (linkUrl) {
+
+                    const link = createElement(
+                        "a",
+                        "sorotan-link",
+                        "Informasi Selengkapnya →"
+                    );
+
+                    link.href = linkUrl;
+
+                    link.target = "_blank";
+
+                    link.rel =
+                        "noopener noreferrer";
+
+                    content.appendChild(link);
+
+                }
+
+
+                card.appendChild(content);
+
+                grid.appendChild(card);
+
+            });
+
+        }
+
+
+        /* AMBIL DATA DARI API */
+
+        async function loadHighlights() {
+
+            try {
+
+                const response = await fetch(
+                    API_URL,
+                    {
+                        method: "GET",
+                        cache: "no-store",
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    }
+                );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "HTTP " + response.status
+                    );
+
+                }
+
+
+                const result = await response.json();
+
+
+                if (
+                    !result.success ||
+                    !Array.isArray(result.data)
+                ) {
+
+                    throw new Error(
+                        "Format data tidak valid."
+                    );
+
+                }
+
+
+                const activeItems = result.data.filter(
+                    function (item) {
+
+                        return (
+                            item &&
+                            typeof item.image_url === "string" &&
+                            item.image_url.length > 0
+                        );
+
+                    }
+                );
+
+
+                renderHighlights(activeItems);
+
+
+            } catch (error) {
+
+                console.error(
+                    "Gagal memuat Sorotan RAPI:",
+                    error
+                );
+
+
+                const message = createElement(
+                    "div",
+                    "sorotan-status",
+                    "Publikasi Sorotan RAPI belum dapat dimuat. Silakan periksa koneksi internet dan coba kembali beberapa saat lagi."
+                );
+
+                message.style.gridColumn = "1 / -1";
+
+                grid.replaceChildren(message);
+
+            }
+
+        }
+
+
+        /* JALANKAN */
+
+        loadHighlights();
+
+    })();
+    </script>
+
+</body>
+</html>
