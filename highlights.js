@@ -104,7 +104,7 @@ function validateHighlight(data, requireImage = true) {
     return null;
 }
 
-async function handleHighlightsAPI(request, env) {
+export async function handleHighlightsAPI(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
