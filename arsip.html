@@ -1,1 +1,221 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08783f"><title>Arsip Dokumentasi · RAPI Bireuen</title><link rel="icon" href="assets/logo-rapi-bireuen.jpg"><link rel="stylesheet" href="style.css"></head><body><div class="topbar"><div class="container"><span>RADIO ANTAR PENDUDUK INDONESIA · KABUPATEN BIREUEN</span><span>ARSIP DOKUMENTASI KEGIATAN</span></div></div><header><div class="container nav"><a class="brand" href="index.html"><img src="assets/logo-rapi-bireuen.jpg" alt="Logo RAPI"><span><b>RAPI BIREUEN</b><small>DOKUMENTASI & INFORMASI</small></span></a><a class="back-link" href="index.html">← Kembali ke Beranda</a></div></header><main class="archive-page"><div class="container"><div class="archive-heading"><label>REKAM JEJAK PENGABDIAN</label><h1>Seluruh Dokumentasi</h1><p>Arsip kegiatan RAPI Kabupaten Bireuen berdasarkan hari dan tanggal pelaksanaan.</p></div><div class="archive-toolbar"><input id="search" type="search" placeholder="Cari judul atau keterangan..."><select id="yearFilter"><option value="">Semua Tahun</option></select><select id="categoryFilter"><option value="">Semua Kategori</option><option>Organisasi</option><option>Sosial & Kemanusiaan</option><option>Komunikasi Radio</option><option>Pelatihan</option></select></div><div id="archiveList"></div></div></main><footer><div class="container foot"><div class="copyright">© <span id="year"></span> RAPI Kabupaten Bireuen · BIDDOKIN</div></div></footer><script src="arsip.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <meta
+        name="theme-color"
+        content="#08783f"
+    >
+
+    <meta
+        name="description"
+        content="Jelajahi arsip dokumentasi kegiatan RAPI Kabupaten Bireuen. Temukan foto, berita, dan rekam jejak kegiatan organisasi."
+    >
+
+    <title>Arsip Dokumentasi | RAPI Bireuen</title>
+
+    <link
+        rel="icon"
+        href="assets/logo-rapi-bireuen.jpg"
+    >
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+<body>
+
+    <!-- IDENTITAS ORGANISASI -->
+
+    <div class="topbar">
+
+        <div class="container">
+
+            <span>
+                RADIO ANTAR PENDUDUK INDONESIA
+                · KABUPATEN BIREUEN
+            </span>
+
+            <span>
+                ARSIP DOKUMENTASI KEGIATAN
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- HEADER -->
+
+    <header>
+
+        <div class="container nav">
+
+            <a
+                class="brand"
+                href="index.html"
+            >
+
+                <img
+                    src="assets/logo-rapi-bireuen.jpg"
+                    alt="Logo RAPI Kabupaten Bireuen"
+                >
+
+                <span>
+
+                    <b>RAPI BIREUEN</b>
+
+                    <small>
+                        DOKUMENTASI & INFORMASI
+                    </small>
+
+                </span>
+
+            </a>
+
+            <a
+                class="back-link"
+                href="index.html"
+            >
+                ← Kembali ke Beranda
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- HALAMAN ARSIP -->
+
+    <main class="archive-page">
+
+        <div class="container">
+
+            <div class="archive-heading">
+
+                <label>
+                    REKAM JEJAK PENGABDIAN
+                </label>
+
+                <h1>
+                    Seluruh Dokumentasi
+                </h1>
+
+                <p>
+                    Arsip kegiatan RAPI Kabupaten Bireuen
+                    berdasarkan hari, tanggal, dan tahun
+                    pelaksanaan.
+                </p>
+
+            </div>
+
+
+            <!-- PENCARIAN DAN FILTER -->
+
+            <div
+                class="archive-toolbar"
+                aria-label="Pencarian dan penyaringan dokumentasi"
+            >
+
+                <input
+                    id="search"
+                    type="search"
+                    placeholder="Cari judul atau keterangan..."
+                    aria-label="Cari dokumentasi"
+                >
+
+                <select
+                    id="yearFilter"
+                    aria-label="Filter berdasarkan tahun"
+                >
+
+                    <option value="">
+                        Semua Tahun
+                    </option>
+
+                </select>
+
+
+                <select
+                    id="categoryFilter"
+                    aria-label="Filter berdasarkan kategori"
+                >
+
+                    <option value="">
+                        Semua Kategori
+                    </option>
+
+                    <option>Organisasi</option>
+
+                    <option>Sosial & Kemanusiaan</option>
+
+                    <option>Komunikasi Radio</option>
+
+                    <option>Pelatihan</option>
+
+                    <option>Kegiatan Masyarakat</option>
+
+                    <option>Penanggulangan Bencana</option>
+
+                    <option>Lainnya</option>
+
+                </select>
+
+            </div>
+
+
+            <!-- DAFTAR ARSIP DARI DATABASE -->
+
+            <div id="archiveList">
+
+                <div class="empty-archive">
+                    Memuat arsip dokumentasi RAPI Bireuen...
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <div class="container foot">
+
+            <div class="copyright">
+
+                ©
+
+                <span id="year"></span>
+
+                RAPI Kabupaten Bireuen
+                · BIDDOKIN
+
+            </div>
+
+        </div>
+
+    </footer>
+
+
+    <!-- JAVASCRIPT ARSIP -->
+
+    <script src="arsip.js"></script>
+
+</body>
+
+</html>
