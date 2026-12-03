@@ -1,88 +1,80 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
-   DETAIL DOCUMENTATION PAGE
-   Multi Photo Gallery + Lightbox
-   Version: 2.0
+   DETAIL DOCUMENTATION SYSTEM
+   VERSION 3.0
+   CLOUDFLARE D1 API INTEGRATION
    ========================================================= */
 
-const KEY = 'rapiBireuenPostsV3';
-const PUBLISHER = 'Biddokin (JZ01AQI)';
+const API = "/api";
+const PUBLISHER = "Biddokin (JZ01AQI)";
+
+const container = document.getElementById("detailContent");
+const params = new URLSearchParams(location.search);
+const postId = params.get("id");
+
+let post = null;
+let photos = [];
+let currentPhoto = 0;
 
 
 /* =========================================================
-   1. DATABASE
+   1. UTILITAS
    ========================================================= */
 
-function getPosts() {
-    try {
-        const data = JSON.parse(
-            localStorage.getItem(KEY) || '[]'
-        );
-
-        return Array.isArray(data) ? data : [];
-
-    } catch {
-        return [];
-    }
-}
-
-
-/* =========================================================
-   2. UTILITAS
-   ========================================================= */
-
-function esc(value = '') {
+function esc(value = "") {
     return String(value).replace(/[&<>"']/g, char => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
     }[char]));
 }
 
 
-function pretty(value = '') {
-    const date = new Date((value || '') + 'T00:00:00');
+function pretty(value = "") {
+    if (!value) return "Tanggal tidak dicantumkan";
 
-    return isNaN(date)
-        ? 'Tanggal tidak dicantumkan'
-        : date.toLocaleDateString('id-ID', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
+    const date = new Date(value + "T00:00:00");
+
+    if (isNaN(date.getTime())) {
+        return "Tanggal tidak dicantumkan";
+    }
+
+    return date.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
 }
 
 
 /* =========================================================
-   3. KOMPATIBILITAS FOTO LAMA DAN BARU
+   2. MEMBACA FOTO DOKUMENTASI
    ========================================================= */
 
-function getPhotos(post) {
+function getPhotos(data) {
 
-    if (
-        Array.isArray(post.photos) &&
-        post.photos.length
-    ) {
-        return post.photos
-            .filter(photo => {
-                return photo &&
-                    typeof photo.image === 'string' &&
-                    photo.image.length > 0;
-            })
+    if (Array.isArray(data.photos) && data.photos.length) {
+
+        return data.photos
+            .filter(photo =>
+                photo &&
+                typeof photo.image === "string" &&
+                photo.image.length > 0
+            )
             .map(photo => ({
                 image: photo.image,
-                caption: photo.caption || ''
+                caption: photo.caption || ""
             }));
+
     }
 
-    // Dokumentasi versi lama: satu foto.
-    if (post.image) {
+    if (data.image) {
         return [{
-            image: post.image,
-            caption: ''
+            image: data.image,
+            caption: ""
         }];
     }
 
@@ -90,9 +82,9 @@ function getPhotos(post) {
 }
 
 
-function getCoverIndex(post, photos) {
+function getCoverIndex(data) {
 
-    const index = Number(post.coverIndex);
+    const index = Number(data.coverIndex);
 
     if (
         Number.isInteger(index) &&
@@ -107,27 +99,10 @@ function getCoverIndex(post, photos) {
 
 
 /* =========================================================
-   4. IDENTIFIKASI DOKUMENTASI
+   3. STYLE GALERI DAN LIGHTBOX
    ========================================================= */
 
-const params = new URLSearchParams(location.search);
-
-const id = params.get('id');
-
-const posts = getPosts();
-
-const post = posts.find(item => {
-    return String(item.id) === String(id);
-});
-
-const container = document.getElementById('detailContent');
-
-
-/* =========================================================
-   5. STYLE GALERI DAN LIGHTBOX
-   ========================================================= */
-
-const galleryStyle = document.createElement('style');
+const galleryStyle = document.createElement("style");
 
 galleryStyle.textContent = `
 
@@ -313,41 +288,95 @@ document.head.appendChild(galleryStyle);
 
 
 /* =========================================================
-   6. JIKA DOKUMENTASI TIDAK DITEMUKAN
+   4. PESAN STATUS
    ========================================================= */
 
-if (!post) {
+function showMessage(message) {
+
+    if (!container) return;
 
     container.innerHTML = `
-
         <a class="back-link" href="arsip.html">
-            ← Kembali ke Arsip
+            ← Kembali ke Arsip Dokumentasi
         </a>
 
         <div class="empty-archive">
-            Dokumentasi tidak ditemukan.
-            Mungkin data belum tersedia di browser ini.
+            ${esc(message)}
         </div>
-
     `;
 
-} else {
+}
 
 
-    /* =====================================================
-       7. DATA FOTO
-       ===================================================== */
+/* =========================================================
+   5. MENGAMBIL DETAIL DARI CLOUDFLARE D1
+   ========================================================= */
 
-    const photos = getPhotos(post);
+async function loadDetail() {
 
-    const coverIndex = getCoverIndex(post, photos);
+    if (!container) return;
 
-    const cover = photos[coverIndex];
+    if (!postId) {
+        showMessage("ID dokumentasi tidak ditemukan.");
+        return;
+    }
+
+    showMessage("Memuat dokumentasi...");
+
+    try {
+
+        const response = await fetch(
+            API + "/posts/" + encodeURIComponent(postId),
+            {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+        if (response.status === 404) {
+            showMessage("Dokumentasi tidak ditemukan.");
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Gagal mengambil dokumentasi dari server.");
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !result.data) {
+            showMessage("Data dokumentasi tidak tersedia.");
+            return;
+        }
+
+        post = result.data;
+
+        photos = getPhotos(post);
+
+        renderDetail();
+
+    } catch (error) {
+
+        console.error("Detail dokumentasi:", error);
+
+        showMessage(
+            "Dokumentasi belum dapat dimuat. Periksa koneksi internet dan coba kembali."
+        );
+
+    }
+
+}
 
 
-    /* =====================================================
-       8. GALERI FOTO
-       ===================================================== */
+/* =========================================================
+   6. MEMBANGUN GALERI
+   ========================================================= */
+
+function renderGallery(coverIndex) {
+
+    if (!photos.length) return "";
 
     const galleryHTML = photos.map((photo, index) => `
 
@@ -358,33 +387,60 @@ if (!post) {
                 src="${esc(photo.image)}"
                 alt="Dokumentasi ${esc(post.title)} - Foto ${index + 1}"
                 data-photo-index="${index}"
-                loading="${index > 2 ? 'lazy' : 'eager'}"
+                loading="${index > 2 ? "lazy" : "eager"}"
             >
 
             <figcaption class="detail-gallery-caption">
 
                 <span class="detail-gallery-number">
                     Foto ${index + 1}
-                    ${index === coverIndex ? ' · Foto Sampul' : ''}
+                    ${index === coverIndex ? " · Foto Sampul" : ""}
                 </span>
 
                 ${photo.caption
                     ? esc(photo.caption)
-                    : 'Keterangan foto belum ditambahkan.'
+                    : "Keterangan foto belum ditambahkan."
                 }
 
             </figcaption>
 
         </figure>
 
-    `).join('');
+    `).join("");
+
+    return `
+
+        <section class="detail-gallery-section">
+
+            <h2 class="detail-gallery-title">
+                Galeri Dokumentasi
+            </h2>
+
+            <div class="detail-gallery">
+                ${galleryHTML}
+            </div>
+
+        </section>
+
+    `;
+
+}
 
 
-    /* =====================================================
-       9. HALAMAN DETAIL
-       ===================================================== */
+/* =========================================================
+   7. MENAMPILKAN DETAIL DOKUMENTASI
+   ========================================================= */
 
-    document.title = post.title + ' · RAPI Bireuen';
+function renderDetail() {
+
+    const coverIndex = getCoverIndex(post);
+
+    const cover = photos[coverIndex];
+
+    document.title =
+        (post.title || "Dokumentasi") + " · RAPI Bireuen";
+
+    const galleryHTML = renderGallery(coverIndex);
 
     container.innerHTML = `
 
@@ -394,26 +450,32 @@ if (!post) {
 
         <article class="detail-wrap">
 
-            <img
-                class="detail-photo"
-                src="${esc(cover?.image || '')}"
-                alt="${esc(post.title)}"
-                data-photo-index="${coverIndex}"
-            >
+            ${cover ? `
+
+                <img
+                    class="detail-photo"
+                    src="${esc(cover.image)}"
+                    alt="${esc(post.title || "Dokumentasi RAPI Bireuen")}"
+                    data-photo-index="${coverIndex}"
+                >
+
+            ` : ""}
 
             <div class="detail-content">
 
                 <div class="post-meta">
-                    ${esc(post.category || 'Dokumentasi')}
+                    ${esc(post.category || "Dokumentasi")}
                 </div>
 
                 <div class="publisher">
                     Published by
-                    <strong>${esc(PUBLISHER)}</strong>
+                    <strong>
+                        ${esc(post.publisher || PUBLISHER)}
+                    </strong>
                 </div>
 
                 <h1>
-                    ${esc(post.title)}
+                    ${esc(post.title || "Dokumentasi Kegiatan")}
                 </h1>
 
                 <div class="detail-facts">
@@ -423,10 +485,12 @@ if (!post) {
                     </span>
 
                     ${post.location ? `
+
                         <span>
                             ⌖ ${esc(post.location)}
                         </span>
-                    ` : ''}
+
+                    ` : ""}
 
                 </div>
 
@@ -437,7 +501,7 @@ if (!post) {
                 <p>
                     ${esc(
                         post.description ||
-                        'Belum ada keterangan kegiatan.'
+                        "Belum ada keterangan kegiatan."
                     )}
                 </p>
 
@@ -451,7 +515,7 @@ if (!post) {
                         ${esc(post.people)}
                     </p>
 
-                ` : ''}
+                ` : ""}
 
                 ${post.activity ? `
 
@@ -463,29 +527,13 @@ if (!post) {
                         ${esc(post.activity)}
                     </p>
 
-                ` : ''}
+                ` : ""}
 
             </div>
 
         </article>
 
-
-        ${photos.length ? `
-
-            <section class="detail-gallery-section">
-
-                <h2 class="detail-gallery-title">
-                    Galeri Dokumentasi
-                </h2>
-
-                <div class="detail-gallery">
-                    ${galleryHTML}
-                </div>
-
-            </section>
-
-        ` : ''}
-
+        ${galleryHTML}
 
         <div class="detail-lightbox" id="detailLightbox">
 
@@ -494,18 +542,14 @@ if (!post) {
                 class="lightbox-close"
                 id="lightboxClose"
                 aria-label="Tutup foto"
-            >
-                ×
-            </button>
+            >×</button>
 
             <button
                 type="button"
                 class="lightbox-nav lightbox-prev"
                 id="lightboxPrev"
                 aria-label="Foto sebelumnya"
-            >
-                ‹
-            </button>
+            >‹</button>
 
             <div class="lightbox-content">
 
@@ -533,52 +577,50 @@ if (!post) {
                 class="lightbox-nav lightbox-next"
                 id="lightboxNext"
                 aria-label="Foto berikutnya"
-            >
-                ›
-            </button>
+            >›</button>
 
         </div>
 
     `;
 
+    activateLightbox();
 
-    /* =====================================================
-       10. SISTEM PERBESAR FOTO
-       ===================================================== */
+}
 
-    const lightbox = document.getElementById('detailLightbox');
 
-    const lightboxImage = document.getElementById('lightboxImage');
+/* =========================================================
+   8. SISTEM LIGHTBOX
+   ========================================================= */
 
-    const lightboxCaption = document.getElementById('lightboxCaption');
+function activateLightbox() {
 
-    const lightboxCounter = document.getElementById('lightboxCounter');
+    if (!photos.length) return;
 
-    let currentPhoto = 0;
-
+    const lightbox = document.getElementById("detailLightbox");
+    const image = document.getElementById("lightboxImage");
+    const caption = document.getElementById("lightboxCaption");
+    const counter = document.getElementById("lightboxCounter");
 
     function showPhoto(index) {
-
-        if (!photos.length) return;
 
         currentPhoto =
             (index + photos.length) % photos.length;
 
         const photo = photos[currentPhoto];
 
-        lightboxImage.src = photo.image;
+        image.src = photo.image;
 
-        lightboxImage.alt =
-            'Foto ' + (currentPhoto + 1) +
-            ' - ' + post.title;
+        image.alt =
+            "Foto " + (currentPhoto + 1) +
+            " - " + (post.title || "Dokumentasi RAPI Bireuen");
 
-        lightboxCaption.textContent =
+        caption.textContent =
             photo.caption ||
-            'Keterangan foto belum ditambahkan.';
+            "Keterangan foto belum ditambahkan.";
 
-        lightboxCounter.textContent =
-            'Foto ' + (currentPhoto + 1) +
-            ' dari ' + photos.length;
+        counter.textContent =
+            "Foto " + (currentPhoto + 1) +
+            " dari " + photos.length;
 
     }
 
@@ -587,34 +629,30 @@ if (!post) {
 
         showPhoto(index);
 
-        lightbox.classList.add('active');
+        lightbox.classList.add("active");
 
-        document.body.style.overflow = 'hidden';
+        document.body.style.overflow = "hidden";
 
     }
 
 
     function closeLightbox() {
 
-        lightbox.classList.remove('active');
+        lightbox.classList.remove("active");
 
-        document.body.style.overflow = '';
+        document.body.style.overflow = "";
 
-        lightboxImage.src = '';
+        image.src = "";
 
     }
 
 
-    /* =====================================================
-       11. KLIK FOTO
-       ===================================================== */
+    container.querySelectorAll("[data-photo-index]").forEach(item => {
 
-    container.querySelectorAll('[data-photo-index]').forEach(image => {
-
-        image.addEventListener('click', () => {
+        item.addEventListener("click", () => {
 
             openLightbox(
-                Number(image.dataset.photoIndex)
+                Number(item.dataset.photoIndex)
             );
 
         });
@@ -622,33 +660,21 @@ if (!post) {
     });
 
 
-    /* =====================================================
-       12. TOMBOL NAVIGASI
-       ===================================================== */
-
-    document.getElementById('lightboxPrev').onclick = () => {
-
+    document.getElementById("lightboxPrev").onclick = () => {
         showPhoto(currentPhoto - 1);
-
     };
 
 
-    document.getElementById('lightboxNext').onclick = () => {
-
+    document.getElementById("lightboxNext").onclick = () => {
         showPhoto(currentPhoto + 1);
-
     };
 
 
-    document.getElementById('lightboxClose').onclick =
+    document.getElementById("lightboxClose").onclick =
         closeLightbox;
 
 
-    /* =====================================================
-       13. KLIK AREA GELAP UNTUK MENUTUP
-       ===================================================== */
-
-    lightbox.addEventListener('click', event => {
+    lightbox.addEventListener("click", event => {
 
         if (event.target === lightbox) {
             closeLightbox();
@@ -657,25 +683,19 @@ if (!post) {
     });
 
 
-    /* =====================================================
-       14. KONTROL KEYBOARD
-       ===================================================== */
+    document.addEventListener("keydown", event => {
 
-    document.addEventListener('keydown', event => {
+        if (!lightbox.classList.contains("active")) return;
 
-        if (!lightbox.classList.contains('active')) {
-            return;
-        }
-
-        if (event.key === 'Escape') {
+        if (event.key === "Escape") {
             closeLightbox();
         }
 
-        if (event.key === 'ArrowLeft') {
+        if (event.key === "ArrowLeft") {
             showPhoto(currentPhoto - 1);
         }
 
-        if (event.key === 'ArrowRight') {
+        if (event.key === "ArrowRight") {
             showPhoto(currentPhoto + 1);
         }
 
@@ -685,11 +705,18 @@ if (!post) {
 
 
 /* =========================================================
-   15. TAHUN FOOTER
+   9. TAHUN FOOTER
    ========================================================= */
 
-const year = document.getElementById('year');
+const footerYear = document.getElementById("year");
 
-if (year) {
-    year.textContent = new Date().getFullYear();
+if (footerYear) {
+    footerYear.textContent = new Date().getFullYear();
 }
+
+
+/* =========================================================
+   10. JALANKAN SISTEM
+   ========================================================= */
+
+loadDetail();
