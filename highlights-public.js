@@ -86,12 +86,14 @@ style.textContent = `
     }
 
     .highlights-image {
-        display: block;
-        width: 100%;
-        max-height: 390px;
-        aspect-ratio: 16 / 10;
-        object-fit: cover;
-    }
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: contain;
+    object-position: center;
+    background: #f4f6f4;
+}
 
     .highlights-caption {
         padding: 15px 17px;
@@ -223,9 +225,6 @@ style.textContent = `
             font-size: 18px;
         }
 
-        .highlights-image {
-            aspect-ratio: 4 / 3;
-        }
 
         .highlights-caption {
             padding: 13px;
