@@ -23,6 +23,8 @@ const MAX_BODY_LENGTH = 12000000;
 
 const PUBLISHER = "Biddokin (JZ01AQI)";
 import { handleHighlightsAPI } from "./highlights.js";
+import { handleInformationAPI } from "./information.js";
+import { handleAgendaAPI } from "./agenda.js";
 
 /* =========================================================
    1. JSON RESPONSE
@@ -511,6 +513,27 @@ async function handleAPI(request, env) {
 
 if (highlightsResponse) {
     return highlightsResponse;
+}
+   /* INFORMATION API */
+
+const informationResponse = await handleInformationAPI(
+    request,
+    env
+);
+
+if (informationResponse) {
+    return informationResponse;
+}
+
+/* AGENDA API */
+
+const agendaResponse = await handleAgendaAPI(
+    request,
+    env
+);
+
+if (agendaResponse) {
+    return agendaResponse;
 }
 
     if (!db) {
