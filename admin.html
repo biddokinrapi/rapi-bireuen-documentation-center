@@ -1176,22 +1176,192 @@
 </section>
 
                 <!-- PAPAN INFORMASI -->
-                <section class="module-panel" id="module-information" hidden>
-                    <div class="panel module-placeholder">
-                        <div class="module-icon">▤</div>
-                        <h2>Papan Informasi</h2>
+<section class="module-panel" id="module-information" hidden>
 
-                        <p>
-                            Kelola pengumuman, pemberitahuan,
-                            informasi organisasi, dan informasi penting
-                            yang akan ditampilkan kepada pengunjung.
-                        </p>
+    <div class="panel">
 
-                        <span class="module-badge">
-                            MODUL BELUM DIHUBUNGKAN
-                        </span>
-                    </div>
-                </section>
+        <h2 id="informationFormTitle">
+            Buat Informasi Baru
+        </h2>
+
+        <p class="panel-desc">
+            Kelola pengumuman, pemberitahuan resmi,
+            dan informasi penting RAPI Kabupaten Bireuen.
+        </p>
+
+        <form id="informationForm">
+
+            <input type="hidden" id="informationEditId">
+
+            <div class="form-grid">
+
+                <div class="field full">
+                    <label for="informationTitle">
+                        JUDUL INFORMASI *
+                    </label>
+
+                    <input
+                        id="informationTitle"
+                        maxlength="180"
+                        required
+                        placeholder="Masukkan judul informasi"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="informationCategory">
+                        KATEGORI
+                    </label>
+
+                    <select id="informationCategory">
+                        <option value="Umum">Umum</option>
+                        <option value="Pengumuman">Pengumuman</option>
+                        <option value="Organisasi">Organisasi</option>
+                        <option value="Keanggotaan">Keanggotaan</option>
+                        <option value="Kegiatan">Kegiatan</option>
+                        <option value="Kebencanaan">Kebencanaan</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="informationPriority">
+                        PRIORITAS
+                    </label>
+
+                    <select id="informationPriority">
+                        <option value="0">Normal</option>
+                        <option value="1">Penting</option>
+                    </select>
+                </div>
+
+                <div class="field full">
+                    <label for="informationSummary">
+                        RINGKASAN INFORMASI
+                    </label>
+
+                    <textarea
+                        id="informationSummary"
+                        maxlength="500"
+                        rows="3"
+                        placeholder="Ringkasan singkat untuk pengunjung"
+                    ></textarea>
+                </div>
+
+                <div class="field full">
+                    <label for="informationContent">
+                        ISI INFORMASI *
+                    </label>
+
+                    <textarea
+                        id="informationContent"
+                        maxlength="15000"
+                        rows="9"
+                        required
+                        placeholder="Tuliskan isi informasi secara lengkap..."
+                    ></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="informationPublishAt">
+                        JADWAL PENERBITAN
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="informationPublishAt"
+                    >
+
+                    <small>
+                        Kosongkan untuk diterbitkan langsung.
+                    </small>
+                </div>
+
+                <div class="field">
+                    <label for="informationExpireAt">
+                        MASA BERLAKU
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="informationExpireAt"
+                    >
+
+                    <small>
+                        Kosongkan jika tidak memiliki batas waktu.
+                    </small>
+                </div>
+
+                <div class="field">
+                    <label for="informationStatus">
+                        STATUS PUBLIKASI
+                    </label>
+
+                    <select id="informationStatus">
+                        <option value="draft">Draf</option>
+                        <option value="published">Terbitkan</option>
+                        <option value="archived">Arsipkan</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="tools" style="margin-top:20px">
+
+                <button
+                    type="submit"
+                    class="submit"
+                    id="informationSubmit"
+                >
+                    Simpan Informasi
+                </button>
+
+                <button
+                    type="button"
+                    class="subtle"
+                    id="informationCancel"
+                    hidden
+                >
+                    Batalkan Edit
+                </button>
+
+            </div>
+
+            <div
+                id="informationStatusMessage"
+                role="status"
+                style="margin-top:15px;font-size:13px;font-weight:700"
+            ></div>
+
+        </form>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="dashboard-section-head">
+
+            <h2>Daftar Informasi</h2>
+
+            <button
+                type="button"
+                class="subtle"
+                id="informationRefresh"
+            >
+                ↻ Perbarui
+            </button>
+
+        </div>
+
+        <div
+            id="informationList"
+            class="admin-list"
+        >
+            Memuat informasi...
+        </div>
+
+    </div>
+
+</section>
 
                 <!-- AGENDA -->
                 <section class="module-panel" id="module-agenda" hidden>
