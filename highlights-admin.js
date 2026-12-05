@@ -1,7 +1,7 @@
 /* =========================================================
    RAPI BIREUEN DOCUMENTATION CENTER
    ADMIN - SOROTAN RAPI
-   VERSION 1.1
+   VERSION 1.2
    ========================================================= */
 
 (function () {
@@ -106,12 +106,29 @@
         }).format(date);
     }
 
+    /* =====================================================
+       PEMROSESAN GAMBAR
+       Mempertahankan file asli jika ukurannya aman.
+       Jika perlu kompresi, dilakukan secara bertahap.
+       ===================================================== */
+
     function compressImage(file) {
         return new Promise((resolve, reject) => {
-            if (!file || !file.type.startsWith("image/")) {
-                reject(new Error("Pilih file gambar yang valid."));
+            const allowedTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (!file || !allowedTypes.includes(file.type)) {
+                reject(new Error(
+                    "Gunakan gambar JPG, PNG, atau WEBP."
+                ));
                 return;
             }
+
+            const MAX_OUTPUT = 950000;
+            const MAX_ORIGINAL = 700000;
 
             const reader = new FileReader();
 
@@ -120,6 +137,17 @@
             };
 
             reader.onload = () => {
+                const originalData = reader.result;
+
+                /*
+                 * File asli dipertahankan tanpa konversi
+                 * apabila ukurannya masih aman.
+                 */
+                if (file.size <= MAX_ORIGINAL) {
+                    resolve(originalData);
+                    return;
+                }
+
                 const image = new Image();
 
                 image.onerror = () => {
@@ -127,69 +155,89 @@
                 };
 
                 image.onload = () => {
-                    const maxWidth = 1400;
-                    const maxHeight = 1400;
-
                     let width = image.width;
                     let height = image.height;
 
+                    const MAX_DIMENSION = 2400;
+
                     const scale = Math.min(
                         1,
-                        maxWidth / width,
-                        maxHeight / height
+                        MAX_DIMENSION / Math.max(width, height)
                     );
 
                     width = Math.round(width * scale);
                     height = Math.round(height * scale);
 
                     const canvas = document.createElement("canvas");
-
-                    canvas.width = width;
-                    canvas.height = height;
-
                     const context = canvas.getContext("2d");
 
-                    context.drawImage(
-                        image,
-                        0,
-                        0,
-                        width,
-                        height
-                    );
+                    if (!context) {
+                        reject(new Error(
+                            "Browser tidak mendukung pemrosesan gambar."
+                        ));
+                        return;
+                    }
 
-                    let quality = 0.75;
-                    let output = "";
+                    let quality = 0.90;
 
-                    do {
-                        output = canvas.toDataURL(
+                    function compress() {
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        context.fillStyle = "#ffffff";
+                        context.fillRect(0, 0, width, height);
+
+                        context.drawImage(
+                            image,
+                            0,
+                            0,
+                            width,
+                            height
+                        );
+
+                        const output = canvas.toDataURL(
                             "image/jpeg",
                             quality
                         );
 
-                        quality -= 0.08;
+                        if (output.length <= MAX_OUTPUT) {
+                            resolve(output);
+                            return;
+                        }
 
-                    } while (
-                        output.length > 950000 &&
-                        quality >= 0.35
-                    );
+                        if (quality > 0.75) {
+                            quality -= 0.05;
+                            compress();
+                            return;
+                        }
 
-                    if (output.length > 1000000) {
+                        if (Math.max(width, height) > 1200) {
+                            width = Math.round(width * 0.85);
+                            height = Math.round(height * 0.85);
+                            quality = 0.88;
+
+                            compress();
+                            return;
+                        }
+
                         reject(new Error(
-                            "Ukuran gambar masih terlalu besar. Gunakan gambar lain."
+                            "Gambar terlalu besar. Gunakan gambar dengan ukuran lebih kecil."
                         ));
-
-                        return;
                     }
 
-                    resolve(output);
+                    compress();
                 };
 
-                image.src = reader.result;
+                image.src = originalData;
             };
 
             reader.readAsDataURL(file);
         });
     }
+
+    /* =====================================================
+       MEMUAT DATA SOROTAN
+       ===================================================== */
 
     async function loadItems() {
         const container = $("highlightList");
@@ -221,6 +269,10 @@
             `;
         }
     }
+
+    /* =====================================================
+       MENAMPILKAN DAFTAR SOROTAN
+       ===================================================== */
 
     function renderItems() {
         const container = $("highlightList");
@@ -318,6 +370,10 @@
         });
     }
 
+    /* =====================================================
+       EDIT SOROTAN
+       ===================================================== */
+
     function editItem(id) {
         const item = items.find(entry => entry.id === id);
 
@@ -358,6 +414,10 @@
         });
     }
 
+    /* =====================================================
+       AKTIF / NONAKTIF
+       ===================================================== */
+
     async function toggleItem(id) {
         const item = items.find(entry => entry.id === id);
 
@@ -388,6 +448,10 @@
             message(error.message, true);
         }
     }
+
+    /* =====================================================
+       HAPUS SOROTAN
+       ===================================================== */
 
     async function deleteItem(id) {
         const item = items.find(entry => entry.id === id);
@@ -420,6 +484,10 @@
             message(error.message, true);
         }
     }
+
+    /* =====================================================
+       SIMPAN / TERBITKAN SOROTAN
+       ===================================================== */
 
     async function submitForm(event) {
         event.preventDefault();
@@ -483,6 +551,10 @@
             button.disabled = false;
         }
     }
+
+    /* =====================================================
+       INISIALISASI
+       ===================================================== */
 
     function initialize() {
         const form = $("highlightForm");
